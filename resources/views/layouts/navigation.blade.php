@@ -5,8 +5,7 @@
 
         <!-- Logo -->
         <a href="{{ route('dashboard') }}" x-show="sidebarOpen" x-transition.opacity>
-            <img src="https://maxtop.com.my/wp-content/themes/maxtop/assets/img/logo.svg" alt="Maxtop Logo"
-                class="h-10 w-auto object-contain filter brightness-0 invert" />
+            <img src="{{ asset('images/maxtop_logo.svg') }}" alt="My Logo" class="h-10 w-auto object-contain" />
         </a>
 
         <!-- Hamburger Menu Button -->
