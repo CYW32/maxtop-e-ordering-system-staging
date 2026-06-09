@@ -15,13 +15,9 @@ class OrderManagementController extends Controller
         $user = auth()->user();
         $status = ['pending', 'approved', 'in_transit', 'delivered', 'cancelled'];
 
-        $query = Order::whereIn('status', $status)->where(function ($query) use ($user) {
-            $query->where('handler_id', $user->id)->orWhere(function ($sub) use ($user) {
-                $sub->whereNull('handler_id')->whereHas('user', function ($u) use ($user) {
-                    $u->where('assigned_cs_id', $user->id);
-                });
-            });
-        });
+        // AMENDED: Now strictly checks that the order handler_id is the current user.
+        // It no longer auto-pulls unclaimed orders based on customer assignment.
+        $query = Order::whereIn('status', $status)->where('handler_id', $user->id);
 
         if ($request->filled('search')) {
             $term = $request->search;
@@ -41,11 +37,9 @@ class OrderManagementController extends Controller
 
     public function queue(Request $request)
     {
-        $query = Order::where('status', 'pending')
-            ->whereNull('handler_id')
-            ->whereHas('user', function ($q) {
-                $q->whereNull('assigned_cs_id');
-            });
+        // AMENDED: Now pulls ALL pending orders that do not have a handler yet.
+        // Removed the check that hides orders if the customer already has an assigned CS.
+        $query = Order::where('status', 'pending')->whereNull('handler_id');
 
         if ($request->filled('search')) {
             $term = $request->search;
@@ -130,31 +124,37 @@ class OrderManagementController extends Controller
         }
 
         DB::transaction(function () use ($order) {
+            // 1. 永远只更新当前这张订单的 handler_id（谁接单，谁负责这张单）
             $order->update(['handler_id' => auth()->id()]);
+
             $customer = $order->user;
 
-            if (is_null($customer->assigned_cs_id)) {
-                $customer->update(['assigned_cs_id' => auth()->id()]);
-            }
+            // 2. 核心修改：用 Permission 判断是否要自动绑定顾客 (Responsible CS Staff)
+            // 只有当角色在 Matrix 拥有 'auto_bind_customer' 权限时，才会去修改顾客的 assigned_cs_id
+            if (auth()->user()->can('auto_bind_customer')) {
+                if (is_null($customer->assigned_cs_id)) {
+                    $customer->update(['assigned_cs_id' => auth()->id()]);
+                }
 
-            if ($customer->company) {
-                $company = $customer->company;
-                $hq = $company->parent_id ? $company->parent : $company;
-                $clusterCompanyIds = array_merge([$hq->id], $hq->branches()->pluck('id')->toArray());
+                if ($customer->company) {
+                    $company = $customer->company;
+                    $hq = $company->parent_id ? $company->parent : $company;
+                    $clusterCompanyIds = array_merge([$hq->id], $hq->branches()->pluck('id')->toArray());
 
-                User::whereIn('company_id', $clusterCompanyIds)
-                    ->whereNull('assigned_cs_id')
-                    ->update(['assigned_cs_id' => auth()->id()]);
+                    User::whereIn('company_id', $clusterCompanyIds)
+                        ->whereNull('assigned_cs_id')
+                        ->update(['assigned_cs_id' => auth()->id()]);
 
-                activity('user_assignment')
-                    ->performedOn($hq)
-                    ->causedBy(auth()->user())
-                    ->log("Entire HQ Cluster ({$hq->company_name} and branches) users assigned to CS: " . auth()->user()->name);
-            } else {
-                activity('user_assignment')
-                    ->performedOn($customer)
-                    ->causedBy(auth()->user())
-                    ->log("Customer ({$customer->name}) assigned to CS: " . auth()->user()->name);
+                    activity('user_assignment')
+                        ->performedOn($hq)
+                        ->causedBy(auth()->user())
+                        ->log("Entire HQ Cluster ({$hq->company_name} and branches) users assigned to CS: " . auth()->user()->name);
+                } else {
+                    activity('user_assignment')
+                        ->performedOn($customer)
+                        ->causedBy(auth()->user())
+                        ->log("Customer ({$customer->name}) assigned to CS: " . auth()->user()->name);
+                }
             }
         });
 

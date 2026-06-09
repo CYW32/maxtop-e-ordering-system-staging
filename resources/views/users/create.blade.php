@@ -39,7 +39,9 @@
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
                         {{-- System Role Selection --}}
                         <div>
-                            <x-input-label for="role" :value="__('System Access Role')" class="text-[10px] uppercase font-black" />
+                            <x-input-label for="role" class="text-[10px] uppercase font-black">
+                                {{ __('System Access Role') }} <span class="text-red-500 ml-1">*</span>
+                            </x-input-label>
 
                             <select name="role" id="role" x-model="role"
                                 class="block mt-1 w-full border-gray-300 rounded-xl shadow-sm @if ($isRestricted) bg-gray-50 pointer-events-none @endif"
@@ -67,7 +69,10 @@
 
                         {{-- Full Name --}}
                         <div>
-                            <x-input-label for="name" :value="__('Full Name')" class="text-[10px] uppercase font-black" />
+                            <x-input-label for="name" class="text-[10px] uppercase font-black">
+                                {{ __('Full Name') }} <span class="text-red-500 ml-1">*</span>
+                            </x-input-label>
+
                             <x-text-input id="name" name="name" type="text" class="mt-1 block w-full"
                                 :value="old('name')" required />
                             <x-input-error :messages="$errors->get('name')" class="mt-2" />
@@ -77,17 +82,27 @@
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
                         {{-- Login ID --}}
                         <div>
-                            <x-input-label for="login_id" :value="__('Login ID (Unique Username)')" class="text-[10px] uppercase font-black" />
+                            <x-input-label for="login_id" class="text-[10px] uppercase font-black">
+                                {{ __('Login ID (Unique Username)') }} <span class="text-red-500 ml-1">*</span>
+                            </x-input-label>
+
                             <x-text-input id="login_id" name="login_id" type="text"
                                 class="mt-1 block w-full uppercase font-bold" :value="old('login_id')" required />
                             <x-input-error :messages="$errors->get('login_id')" class="mt-2" />
                         </div>
 
-                        {{-- Email Address --}}
+                        {{-- Email Address (Dynamic Required/Optional) --}}
                         <div>
-                            <x-input-label for="email" :value="__('Email Address')" class="text-[10px] uppercase font-black" />
+                            <x-input-label for="email" class="text-[10px] uppercase font-black">
+                                {{ __('Email Address') }}
+                                <span x-show="role === 'customer'"
+                                    class="text-gray-400 normal-case tracking-normal ml-1"
+                                    style="display: none;">(Optional)</span>
+                                <span x-show="role !== 'customer'" class="text-red-500 ml-1">*</span>
+                            </x-input-label>
+
                             <x-text-input id="email" name="email" type="email" class="mt-1 block w-full"
-                                :value="old('email')" required />
+                                :value="old('email')" x-bind:required="role !== 'customer'" />
                             <x-input-error :messages="$errors->get('email')" class="mt-2" />
                         </div>
                     </div>
@@ -97,8 +112,10 @@
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mt-8 border-t border-gray-100 pt-8">
                             <div>
                                 <div class="flex items-center justify-between">
-                                    <x-input-label for="company_id" :value="__('Assigned Business Entity')"
-                                        class="text-blue-800 font-black uppercase text-[10px]" />
+                                    <x-input-label for="company_id"
+                                        class="text-blue-800 font-black uppercase text-[10px]">
+                                        {{ __('Assigned Business Entity') }} <span class="text-red-500 ml-1">*</span>
+                                    </x-input-label>
 
                                     {{-- Live Sync Button --}}
                                     <button type="button" onclick="syncCompanies(this)"
@@ -128,6 +145,7 @@
                             </div>
 
                             <div>
+                                {{-- CS Staff is optional, no asterisk needed --}}
                                 <x-input-label for="assigned_cs_id" :value="__('Designated Customer Service Representative')"
                                     class="text-[10px] uppercase font-black" />
 
@@ -135,13 +153,11 @@
                                     class="mt-1 block w-full border-gray-300 rounded-xl shadow-sm text-sm @if ($isRestricted) bg-gray-50 pointer-events-none @endif"
                                     @if ($isRestricted) tabindex="-1" @endif>
 
-                                    {{-- Only Admins/Leaders are allowed to leave this Unassigned --}}
                                     @if (!$isRestricted)
                                         <option value="">{{ __('-- Auto-Assign / Unassigned --') }}</option>
                                     @endif
 
                                     @foreach ($csStaffMembers as $cs)
-                                        {{-- SECURITY FIX: If the user is a restricted CS Staff, hide all other CS reps from the list --}}
                                         @if ($isRestricted && $cs->id !== auth()->id())
                                             @continue
                                         @endif
@@ -168,13 +184,11 @@
                             <button type="button" @click="generateAndCopy()"
                                 class="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-100 text-indigo-700 hover:bg-indigo-200 hover:text-indigo-900 rounded-xl text-[10px] font-black uppercase transition-all shadow-sm">
 
-                                {{-- Copy Icon --}}
                                 <svg x-show="!copied" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24"
                                     stroke="currentColor" stroke-width="2.5">
                                     <path stroke-linecap="round" stroke-linejoin="round"
                                         d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
                                 </svg>
-                                {{-- Checkmark Icon --}}
                                 <svg x-show="copied" style="display: none;" class="w-3.5 h-3.5 text-green-600"
                                     fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
@@ -188,18 +202,17 @@
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
                             {{-- Main Password Input --}}
                             <div class="relative">
-                                <label
-                                    class="block text-[10px] uppercase font-black text-gray-700 mb-2">{{ __('Initial Password') }}
-                                    <span class="text-red-500">*</span></label>
+                                <label class="block text-[10px] uppercase font-black text-gray-700 mb-2">
+                                    {{ __('Initial Password') }} <span class="text-red-500 ml-1">*</span>
+                                </label>
+
                                 <input :type="showPassword ? 'text' : 'password'" name="password" x-model="password"
                                     autocomplete="new-password" data-lpignore="true"
                                     class="w-full py-3 pl-4 pr-12 rounded-xl border-gray-300 focus:border-blue-500 focus:ring focus:ring-blue-200 text-sm font-bold text-gray-800 shadow-sm transition-shadow bg-white"
                                     placeholder="{{ __('Minimum 8 characters') }}" required>
 
-                                {{-- Eye Icon Toggle --}}
                                 <button type="button" @click="showPassword = !showPassword" tabindex="-1"
                                     class="absolute bottom-1 right-1 p-2 flex items-center text-gray-400 hover:text-blue-600 transition-colors">
-                                    {{-- Eye Open Icon --}}
                                     <svg x-show="showPassword" style="display: none;" class="w-5 h-5" fill="none"
                                         viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                         <path stroke-linecap="round" stroke-linejoin="round"
@@ -207,7 +220,6 @@
                                         <path stroke-linecap="round" stroke-linejoin="round"
                                             d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                                     </svg>
-                                    {{-- Eye Closed Icon --}}
                                     <svg x-show="!showPassword" class="w-5 h-5" fill="none" viewBox="0 0 24 24"
                                         stroke="currentColor" stroke-width="2">
                                         <path stroke-linecap="round" stroke-linejoin="round"
@@ -218,9 +230,9 @@
 
                             {{-- Confirm Password Input --}}
                             <div class="relative">
-                                <label
-                                    class="block text-[10px] uppercase font-black text-gray-700 mb-2">{{ __('Confirm Password') }}
-                                    <span class="text-red-500">*</span></label>
+                                <label class="block text-[10px] uppercase font-black text-gray-700 mb-2">
+                                    {{ __('Confirm Password') }} <span class="text-red-500 ml-1">*</span>
+                                </label>
 
                                 <input :type="showPassword ? 'text' : 'password'" name="password_confirmation"
                                     x-model="password_confirmation" autocomplete="new-password" data-lpignore="true"
@@ -229,14 +241,12 @@
                             </div>
                         </div>
 
-                        {{-- Laravel Validation Error --}}
                         <div class="mt-2">
                             <x-input-error :messages="$errors->get('password')" />
                         </div>
                     </div>
 
                     <div class="flex items-center justify-end pt-8 border-t border-gray-100 gap-4">
-                        {{-- FIXED: Everyone cancels to the unified users.index page --}}
                         <a href="{{ route('users.index') }}"
                             class="text-xs font-black uppercase text-gray-400 hover:text-gray-600 transition tracking-widest">
                             {{ __('Cancel') }}

@@ -77,6 +77,8 @@ The Laravel framework is open-sourced software licensed under the [MIT license](
 
 ##
 
-## Update Details (v54)(zj)
+## Update Details (v55)(zj)
 ** Solve:
-* Change to local logo on our sources files
+* Set the auto bind customer permission to disable the auto binding if the user (Client) is under unassigned.
+* Add the * on create blade php
+* Under customer user can be optional fill in email

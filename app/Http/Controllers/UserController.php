@@ -28,7 +28,7 @@ class UserController extends Controller
             if (auth()->user()->hasRole('cs_leader')) {
                 $query->whereDoesntHave('roles', fn($q) => $q->whereIn('name', ['admin', 'cs_leader']));
             }
-            
+
             if ($currentScope === 'assigned') {
                 $query->where('assigned_cs_id', auth()->id());
             }
@@ -37,12 +37,7 @@ class UserController extends Controller
             $query->where('assigned_cs_id', auth()->id());
         }
 
-        $users = $query->search($request->search)
-            ->filterByDate()
-            ->filterByRole()
-            ->latest()
-            ->paginate(15)
-            ->withQueryString();
+        $users = $query->search($request->search)->filterByDate()->filterByRole()->latest()->paginate(15)->withQueryString();
 
         return view('users.index', compact('users', 'roles', 'status', 'currentScope', 'canSwitchScope'));
     }
@@ -64,10 +59,14 @@ class UserController extends Controller
     {
         Gate::authorize('create_users');
 
+        // 1. 判断前端传过来的角色是否为 customer
+        $isCustomer = $request->input('role') === 'customer';
+
         $request->validate([
             'name' => 'required|string|max:255',
             'login_id' => 'required|string|unique:users',
-            'email' => 'required|email|unique:users',
+            // 2. 修改 email 验证：如果角色是 customer 则允许为空，否则必须填
+            'email' => [$isCustomer ? 'nullable' : 'required', 'email', 'unique:users'],
             'password' => 'required|confirmed|min:8',
             'role' => 'required|exists:roles,name',
             'company_id' => 'required_if:role,customer|nullable|exists:companys,id',
@@ -117,9 +116,13 @@ class UserController extends Controller
 
     public function update(Request $request, User $user)
     {
+        // 1. 判断前端传过来的角色是否为 customer
+        $isCustomer = $request->input('role') === 'customer';
+
         $request->validate([
             'name' => 'required|string|max:255',
-            'email' => 'required|email|unique:users,email,' . $user->id,
+            // 2. 修改 email 验证：如果角色是 customer 则允许为空，否则必须填，并且排除当前用户的 email
+            'email' => [$isCustomer ? 'nullable' : 'required', 'email', 'unique:users,email,' . $user->id],
             'role' => 'required|exists:roles,name',
             'status' => 'required|in:active,deactive',
             'company_id' => 'required_if:role,customer|nullable|exists:companys,id',
@@ -149,7 +152,11 @@ class UserController extends Controller
 
         $user->update($userData);
 
-        if (auth()->user()->hasAnyRole(['admin', 'cs_leader'])) {
+        if (
+            auth()
+                ->user()
+                ->hasAnyRole(['admin', 'cs_leader'])
+        ) {
             return redirect()
                 ->route('users.index')
                 ->with('success', "User ({$user->login_id}) credentials updated successfully.");
