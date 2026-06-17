@@ -77,6 +77,6 @@ The Laravel framework is open-sourced software licensed under the [MIT license](
 
 ##
 
-## Update Details (v57)(zj)
+## Update Details (v58)(zj)
 ** Solve:
-* Make it change for .env
+* Update the favicon link on specify files..

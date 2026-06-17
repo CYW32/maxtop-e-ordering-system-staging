@@ -5,7 +5,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
-    <title>{{ config('app.name', 'Laravel') }}</title>
+    <title>{{ config('app.name', 'Maxtop B2B') }}</title>
+    <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}?v=1">
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.bunny.net">
