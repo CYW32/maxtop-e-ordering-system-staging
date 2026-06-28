@@ -79,4 +79,5 @@ The Laravel framework is open-sourced software licensed under the [MIT license](
 
 ## Update Details (v58)(zj)
 ** Solve:
-* Update the favicon link on specify files..
+* Fix the orders coming while under PIC CS.
+* Added the notification on on-going orders.

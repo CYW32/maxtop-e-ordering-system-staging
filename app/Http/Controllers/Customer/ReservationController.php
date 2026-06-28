@@ -38,12 +38,21 @@ class ReservationController extends Controller
             return redirect()->back()->with('error', 'Your reservation is empty.');
         }
 
-        // Generate Order Number and update status to Pending Review [3]
+        // ====================================================================
+        // UPDATED LOGIC: Route order using 'handler_id' instead of 'cs_id'
+        // ====================================================================
+        
+        // If the customer has an assigned CS, set them as the handler. Otherwise, null (goes to queue).
+        $assignedHandler = $user->assigned_cs_id ? $user->assigned_cs_id : null;
+
+        // Generate Order Number and update status
         $draft->update([
-            'status' => 'pending',
+            'status' => 'pending', // Always pending upon submission
+            'handler_id' => $assignedHandler, // This determines if it goes to Queue or Index!
             'order_number' => 'ORD-'.strtoupper(uniqid()),
             'created_at' => now(), // Reset timestamp to the actual submission time
         ]);
+        // ====================================================================
 
         // Manual Log for Submission Activity [4]
         activity('order')
@@ -87,11 +96,11 @@ class ReservationController extends Controller
     }
 
     /**
-     * Fulfills Request: Move a 'pending' order back to 'draft' status.
+     * Fulfills Request: Move a submitted order back to 'draft' status.
      */
     public function recall(\App\Models\Order $order)
     {
-        // Security check: Ownership and Status
+        // Security check: Ownership and Status 
         if ($order->user_id !== auth()->id() || $order->status !== 'pending') {
             abort(403, 'Unauthorized recall attempt.');
         }
@@ -99,18 +108,19 @@ class ReservationController extends Controller
         $order->update([
             'status' => 'draft',
             'order_number' => null, // Reset order number until re-submitted
+            'handler_id' => null, // Clear the handler ID when it goes back to draft
         ]);
 
         activity('order')
             ->performedOn($order)
             ->causedBy(auth()->user())
-            ->log('Customer recalled pending order back to draft');
+            ->log('Customer recalled submitted order back to draft');
 
         return redirect()->route('reservation.index')->with('success', 'Order has been recalled to your draft for editing.');
     }
 
     /**
-     * Update quantity or remove item from draft/pending order.
+     * Update quantity or remove item from draft/submitted order.
      * Fulfills Section 4.1 & 4.2
      */
     public function update(Request $request, OrderItem $orderItem)

@@ -43,7 +43,15 @@ class DashboardController extends Controller
                 'Cancelled' => (clone $baseQuery)->where('status', 'cancelled')->count(),
             ];
 
-            return view('cs.orders.dashboard', compact('stats', 'viewMode'));
+            // =========================================================
+            // NEW: Calculate pending orders assigned to this specific CS
+            // =========================================================
+            $ongoingPendingCount = Order::where('handler_id', $user->id)
+                ->where('status', 'pending')
+                ->count();
+
+            // Pass the new ongoingPendingCount to the view
+            return view('cs.orders.dashboard', compact('stats', 'viewMode', 'ongoingPendingCount'));
         }
 
         // Standard landing page for Customers [Backbone Section 1.b]

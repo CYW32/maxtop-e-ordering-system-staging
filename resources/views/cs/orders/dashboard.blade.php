@@ -109,10 +109,25 @@
                     </h3>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+
                         {{-- On-going Orders: Fulfills Section 5.a --}}
                         <a href="{{ route('office.orders.index') }}"
-                            class="flex items-center justify-center bg-blue-600 text-white px-4 py-3 rounded-xl text-[10px] font-black uppercase hover:bg-blue-700 transition shadow-sm">
+                            class="relative flex items-center justify-center bg-blue-600 text-white px-4 py-3 rounded-xl text-[10px] font-black uppercase hover:bg-blue-700 transition shadow-sm">
                             {{ __('On-going Orders') }}
+
+                            @php
+                                // Inline calculation for specific CS pending orders
+                                $ongoingPendingCount = \App\Models\Order::where('handler_id', auth()->id())
+                                    ->where('status', 'pending')
+                                    ->count();
+                            @endphp
+
+                            @if ($ongoingPendingCount > 0)
+                                <span
+                                    class="absolute -top-2 -right-2 bg-white text-blue-600 w-5 h-5 rounded-full flex items-center justify-center text-[9px] border-2 border-blue-600 shadow-sm animate-bounce">
+                                    {{ $ongoingPendingCount }}
+                                </span>
+                            @endif
                         </a>
 
                         {{-- Claiming Queue: Fulfills Section 5.b --}}

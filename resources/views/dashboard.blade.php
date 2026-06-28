@@ -89,8 +89,7 @@
                                 <svg class="w-5 h-5 mr-2 -ml-1 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
                                     fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                        d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z">
-                                    </path>
+                                        d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
                                 </svg>
                                 {{ __('New Order') }}
                             </span>
@@ -100,7 +99,7 @@
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-
+                {{-- Product Catalog --}}
                 <a href="{{ route('customer.products.index') }}"
                     class="group flex flex-col bg-white rounded-2xl p-8 shadow-sm border border-gray-100 hover:border-brand-300 hover:shadow-xl hover:shadow-brand-500/10 transition-all duration-300">
                     <div
@@ -125,6 +124,7 @@
                     </div>
                 </a>
 
+                {{-- Cart & Drafts --}}
                 <a href="{{ route('reservation.index') }}"
                     class="group flex flex-col bg-white rounded-2xl p-8 shadow-sm border border-gray-100 hover:border-brand-300 hover:shadow-xl hover:shadow-brand-500/10 transition-all duration-300">
                     <div
@@ -149,6 +149,7 @@
                     </div>
                 </a>
 
+                {{-- Order History --}}
                 <a href="{{ route('customer.orders.index') }}"
                     class="group flex flex-col bg-white rounded-2xl p-8 shadow-sm border border-gray-100 hover:border-brand-300 hover:shadow-xl hover:shadow-brand-500/10 transition-all duration-300">
                     <div
@@ -172,7 +173,6 @@
                         </svg>
                     </div>
                 </a>
-
             </div>
         </div>
     </div>
