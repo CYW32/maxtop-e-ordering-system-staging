@@ -7,6 +7,7 @@ use App\Models\Item;
 use App\Models\Category;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\DB;
 
 class CatalogController extends Controller
 {
@@ -16,12 +17,10 @@ class CatalogController extends Controller
 
         $query = Catalog::query();
 
-        // 1. Filter by Name (Search)
         if ($request->filled('search')) {
             $query->search($request->search);
         }
 
-        // 2. Filter by Operational Status
         if ($request->filled('status')) {
             $query->where('status', $request->status);
         }
@@ -31,22 +30,48 @@ class CatalogController extends Controller
         return view('admin.catalogs.index', compact('catalogs'));
     }
 
+    // 更新：将 Catalog 里的商品按分类打包，传给前端
     public function show(Catalog $catalog)
     {
         Gate::authorize('view_catalogs');
 
-        $catalog->load('items');
+        // 载入商品及其所属分类
+        $catalog->load('items.categories');
 
-        return view('admin.catalogs.show', compact('catalog'));
+        // 将商品按分类名称重新分组，方便前端生成 3x3 界面
+        $groupedItems = [];
+        $uncategorized = [];
+
+        foreach ($catalog->items as $item) {
+            if ($item->categories->isEmpty()) {
+                $uncategorized[] = $item;
+            } else {
+                foreach ($item->categories as $category) {
+                    $groupedItems[$category->name]['category'] = $category;
+                    $groupedItems[$category->name]['items'][] = $item;
+                }
+            }
+        }
+
+        // 按分类名称字母排序
+        ksort($groupedItems);
+
+        return view('admin.catalogs.show', compact('catalog', 'groupedItems', 'uncategorized'));
     }
 
     public function create()
     {
-        $items = \App\Models\Item::where('status', 'active')->get();
+        // 获取所有带有活跃商品的分类
+        $categories = Category::with([
+            'items' => function ($query) {
+                $query->where('status', 'active')->orderBy('name');
+            },
+        ])
+            ->whereHas('items')
+            ->orderBy('name')
+            ->get();
 
-        $categories = \App\Models\Category::all();
-
-        return view('admin.catalogs.create', compact('items', 'categories'));
+        return view('admin.catalogs.create', compact('categories'));
     }
 
     public function store(Request $request)
@@ -69,7 +94,6 @@ class CatalogController extends Controller
             $catalog->items()->sync($request->input('items', []));
         }
 
-        // DYNAMIC NOTIFICATION ADDED
         return redirect()
             ->route('catalogs.index')
             ->with('success', "Catalog ({$catalog->name}) created successfully.");
@@ -81,13 +105,18 @@ class CatalogController extends Controller
             abort(403);
         }
 
-        // AMEND HERE: Load item categories and fetch all categories
-        $items = Item::with('categories')->orderBy('name')->get();
-        $categories = Category::orderBy('name')->get();
+        $categories = Category::with([
+            'items' => function ($query) {
+                $query->where('status', 'active')->orderBy('name');
+            },
+        ])
+            ->whereHas('items')
+            ->orderBy('name')
+            ->get();
+
         $assignedItemIds = $catalog->items()->pluck('items.id')->toArray();
 
-        // AMEND HERE: Pass $categories to the view
-        return view('admin.catalogs.edit', compact('catalog', 'items', 'categories', 'assignedItemIds'));
+        return view('admin.catalogs.edit', compact('catalog', 'categories', 'assignedItemIds'));
     }
 
     public function update(Request $request, Catalog $catalog)
@@ -100,7 +129,7 @@ class CatalogController extends Controller
             'name' => 'required|string|max:255|unique:catalogs,name,' . $catalog->id,
             'items' => 'nullable|array',
             'items.*' => 'exists:items,id',
-            'status' => 'sometimes|in:active,inactive', // SQL ERROR FIXED HERE
+            'status' => 'sometimes|in:active,inactive',
         ]);
 
         $catalog->update([
@@ -110,9 +139,10 @@ class CatalogController extends Controller
 
         if ($request->has('items')) {
             $catalog->items()->sync($request->input('items', []));
+        } else {
+            $catalog->items()->sync([]);
         }
 
-        // DYNAMIC NOTIFICATION ADDED
         return redirect()
             ->route('catalogs.index')
             ->with('success', "Catalog ({$catalog->name}) updated successfully.");
@@ -128,12 +158,9 @@ class CatalogController extends Controller
                 ->with('error', "Cannot delete Catalog ({$catalog->name}) while customers are assigned to it.");
         }
 
-        // Store the name before deleting so we can use it in the success message
         $catalogName = $catalog->name;
-
         $catalog->delete();
 
-        // DYNAMIC NOTIFICATION ADDED
         return redirect()
             ->route('catalogs.index')
             ->with('success', "Catalog ({$catalogName}) deleted successfully.");
