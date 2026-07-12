@@ -193,7 +193,7 @@
                 const statusDropdown = document.getElementById('status');
                 const originalStatus = '{{ $company->status ?? 'active' }}';
 
-                if (statusDropdown.value === 'inactive' && originalStatus !== 'inactive') {
+                if (statusDropdown.value === 'inactive' && originalStatus != 'inactive') {
                     return confirm(
                         '⚠️ WARNING: You are about to set this Headquarters to INACTIVE.\n\nThis action will also automatically set all associated Branch Offices to INACTIVE.\n\nAre you sure you want to proceed?'
                     );

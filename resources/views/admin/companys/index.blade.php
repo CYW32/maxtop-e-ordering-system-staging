@@ -127,7 +127,7 @@
                                     class="w-full py-3 px-4 rounded-2xl border-gray-200 focus:border-blue-500 focus:ring focus:ring-blue-200 text-sm font-bold text-gray-600 shadow-sm transition-shadow bg-white cursor-pointer"
                                     @change="$el.form.submit()">
                                     {{-- If nothing is requested, or if 'hq' is requested, select HQ --}}
-                                    <option value="hq" {{ request('type') !== 'branch' ? 'selected' : '' }}>
+                                    <option value="hq" {{ request('type') != 'branch' ? 'selected' : '' }}>
                                         {{ __('HQ Only') }}</option>
                                     <option value="branch" {{ request('type') === 'branch' ? 'selected' : '' }}>
                                         {{ __('Branch Only') }}</option>

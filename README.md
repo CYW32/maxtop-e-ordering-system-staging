@@ -77,6 +77,6 @@ The Laravel framework is open-sourced software licensed under the [MIT license](
 
 ##
 
-## Update Details (v60)(zj)
+## Update Details (v61)(zj)
 ** Solve:
-* done optimize the filter categories on catalog folders.
+* make all to !== to !=.

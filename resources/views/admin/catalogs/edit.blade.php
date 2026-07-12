@@ -225,7 +225,7 @@
                     e.preventDefault();
                     const card = this.closest('.category-card');
                     const visibleLabels = Array.from(card.querySelectorAll('.item-label')).filter(
-                        l => l.style.display !== 'none');
+                        l => l.style.display != 'none');
                     const checkboxes = visibleLabels.map(l => l.querySelector('.item-checkbox'));
 
                     let allChecked = checkboxes.every(cb => cb.checked);

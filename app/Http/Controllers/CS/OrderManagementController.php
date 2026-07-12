@@ -95,7 +95,7 @@ class OrderManagementController extends Controller
         $newHandler = User::findOrFail($request->new_handler_id);
 
         if (
-            $order->handler_id !== auth()->id() &&
+            $order->handler_id != auth()->id() &&
             !auth()
                 ->user()
                 ->hasAnyRole(['admin', 'cs_leader'])
@@ -263,7 +263,7 @@ class OrderManagementController extends Controller
     public function updateStatus(Request $request, Order $order)
     {
         if (
-            $order->handler_id !== auth()->id() &&
+            $order->handler_id != auth()->id() &&
             !auth()
                 ->user()
                 ->hasAnyRole(['admin', 'cs_leader'])
@@ -382,7 +382,7 @@ class OrderManagementController extends Controller
             return;
         }
 
-        if ($order->handler_id !== $user->id) {
+        if ($order->handler_id != $user->id) {
             abort(403, 'Read-Only Mode: You are not the assigned handler for this order.');
         }
     }

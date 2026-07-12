@@ -98,11 +98,11 @@
                                 <span x-show="role === 'customer'"
                                     class="text-gray-400 normal-case tracking-normal ml-1"
                                     style="display: none;">(Optional)</span>
-                                <span x-show="role !== 'customer'" class="text-red-500 ml-1">*</span>
+                                <span x-show="role != 'customer'" class="text-red-500 ml-1">*</span>
                             </x-input-label>
 
                             <x-text-input id="email" name="email" type="email" class="mt-1 block w-full"
-                                :value="old('email')" x-bind:required="role !== 'customer'" />
+                                :value="old('email')" x-bind:required="role != 'customer'" />
                             <x-input-error :messages="$errors->get('email')" class="mt-2" />
                         </div>
                     </div>
@@ -158,7 +158,7 @@
                                     @endif
 
                                     @foreach ($csStaffMembers as $cs)
-                                        @if ($isRestricted && $cs->id !== auth()->id())
+                                        @if ($isRestricted && $cs->id != auth()->id())
                                             @continue
                                         @endif
 

@@ -126,7 +126,7 @@ class CompanyController extends Controller
 
         $company->update($validated);
 
-        if (is_null($company->parent_id) && $originalStatus !== 'inactive' && $company->status === 'inactive') {
+        if (is_null($company->parent_id) && $originalStatus != 'inactive' && $company->status === 'inactive') {
             $company->children()->update(['status' => 'inactive']);
         }
 

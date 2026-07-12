@@ -57,7 +57,7 @@
                     </p>
                 </div>
             @elseif(
-                $order->handler_id !== auth()->id() &&
+                $order->handler_id != auth()->id() &&
                     !auth()->user()->hasAnyRole(['admin', 'cs_leader']))
                 <div class="bg-blue-50 border-l-4 border-blue-400 p-6 rounded-2xl flex items-center gap-4 shadow-sm">
                     <svg class="w-8 h-8 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"
@@ -433,7 +433,7 @@
                             @endif
 
                             {{-- APPROVAL & SNAPSHOT --}}
-                            @if ($order->status === 'pending' && $order->handler_id === auth()->id())
+                            @if ($order->status === 'pending' && $order->handler_id == auth()->id())
                                 <form action="{{ route('office.orders.approve', $order) }}" method="POST"
                                     onsubmit="return confirm('{{ __('Are you sure? This will freeze item names and packaging rates for B2B historical accuracy.') }}');">
                                     @csrf
@@ -445,7 +445,7 @@
                             @endif
 
                             {{-- DISPATCH / MARK IN TRANSIT --}}
-                            @if ($order->status === 'approved' && $order->handler_id === auth()->id())
+                            @if ($order->status === 'approved' && $order->handler_id == auth()->id())
                                 <form action="{{ route('office.orders.updateStatus', $order) }}" method="POST"
                                     class="space-y-4"
                                     onsubmit="return confirm('{{ __('Are you sure you want to mark this order as IN TRANSIT? Please double check the tracking number.') }}');">
@@ -479,7 +479,7 @@
                             @endif
 
                             {{-- DELIVER ORDER BUTTON --}}
-                            @if ($order->status === 'in_transit' && $order->handler_id === auth()->id())
+                            @if ($order->status === 'in_transit' && $order->handler_id == auth()->id())
                                 <form action="{{ route('office.orders.updateStatus', $order) }}" method="POST"
                                     class="mt-6"
                                     onsubmit="return confirm('{{ __('Are you sure this order has been successfully DELIVERED to the customer? This action cannot be undone.') }}');">
@@ -538,7 +538,7 @@
                                             @endhasanyrole
                                         </div>
                                     @elseif(
-                                        $order->handler_id === auth()->id() ||
+                                        $order->handler_id == auth()->id() ||
                                             auth()->user()->hasAnyRole(['admin', 'cs_leader']))
                                         <form action="{{ route('office.orders.cancel', $order) }}" method="POST"
                                             class="space-y-3"
@@ -570,7 +570,7 @@
                     @if (
                         !in_array($order->status, ['in_transit', 'delivered', 'cancelled']) &&
                             (auth()->user()->hasAnyRole(['admin', 'cs_leader']) ||
-                                $order->handler_id === auth()->id()))
+                                $order->handler_id == auth()->id()))
 
                         <div class="bg-orange-50 p-8 rounded-[2.5rem] border border-orange-100 shadow-sm space-y-4">
                             <h3

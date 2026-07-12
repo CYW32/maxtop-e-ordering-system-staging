@@ -39,7 +39,7 @@
                 {{ __('Try Again') }}
             </a>
             <br>
-            <a href="{{ url()->previous() !== url()->current() ? url()->previous() : url('/') }}"
+            <a href="{{ url()->previous() != url()->current() ? url()->previous() : url('/') }}"
                 class="text-xs font-bold text-gray-400 hover:text-gray-600 uppercase tracking-widest transition-colors">
                 {{ __('Go Back') }}
             </a>

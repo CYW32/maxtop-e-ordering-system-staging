@@ -101,7 +101,7 @@ class ReservationController extends Controller
     public function recall(\App\Models\Order $order)
     {
         // Security check: Ownership and Status 
-        if ($order->user_id !== auth()->id() || $order->status !== 'pending') {
+        if ($order->user_id != auth()->id() || $order->status != 'pending') {
             abort(403, 'Unauthorized recall attempt.');
         }
 
@@ -126,7 +126,7 @@ class ReservationController extends Controller
     public function update(Request $request, OrderItem $orderItem)
     {
         // Security: Allow editing if status is draft OR pending
-        if ($orderItem->order->user_id !== auth()->id() ||
+        if ($orderItem->order->user_id != auth()->id() ||
             ! in_array($orderItem->order->status, ['draft', 'pending'])) {
             abort(403, 'This order is locked and cannot be edited.');
         }
@@ -140,7 +140,7 @@ class ReservationController extends Controller
     public function destroy(OrderItem $orderItem)
     {
         // Security: Allow removal if status is draft OR pending
-        if ($orderItem->order->user_id !== auth()->id() ||
+        if ($orderItem->order->user_id != auth()->id() ||
             ! in_array($orderItem->order->status, ['draft', 'pending'])) {
             abort(403, 'This order is locked.');
         }

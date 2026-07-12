@@ -197,7 +197,7 @@
                                     const dt = new DataTransfer();
                                     const input = this.$refs.fileInput;
                                     for (let i = 0; i < input.files.length; i++) {
-                                        if (i !== index) dt.items.add(input.files[i]);
+                                        if (i != index) dt.items.add(input.files[i]);
                                     }
                                     input.files = dt.files;
                                 }

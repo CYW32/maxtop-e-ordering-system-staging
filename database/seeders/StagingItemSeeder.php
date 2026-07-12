@@ -32,8 +32,8 @@ class StagingItemSeeder extends Seeder
         $successCount = 0;
         $categoryLinkCount = 0;
 
-        while (($data = fgetcsv($file, 1000, ',')) !== false) {
-            if (count($headers) !== count($data)) {
+        while (($data = fgetcsv($file, 1000, ',')) != false) {
+            if (count($headers) != count($data)) {
                 continue;
             }
 

@@ -101,7 +101,7 @@ class UserController extends Controller
     {
         Gate::authorize('edit_users');
 
-        if ($user->hasRole('admin') && auth()->id() !== $user->id) {
+        if ($user->hasRole('admin') && auth()->id() != $user->id) {
             abort(403, 'System Integrity Lock: Root Admin is immutable.');
         }
 

@@ -34,7 +34,7 @@
 
         {{-- Return Button --}}
         <div>
-            <a href="{{ url()->previous() !== url()->current() ? url()->previous() : url('/') }}"
+            <a href="{{ url()->previous() != url()->current() ? url()->previous() : url('/') }}"
                 class="inline-block bg-orange-500 text-white font-black text-xs uppercase px-8 py-4 rounded-xl shadow-lg hover:bg-orange-600 transition-all mb-4">
                 {{ __('Refresh Page') }}
             </a>
