@@ -13,11 +13,10 @@ class OrderManagementController extends Controller
     public function index(Request $request)
     {
         $user = auth()->user();
-        $status = ['pending', 'approved', 'in_transit', 'delivered', 'cancelled'];
+        // 🚀 添加了 'draft' 到状态列表
+        $status = ['draft', 'pending', 'approved', 'in_transit', 'delivered', 'cancelled'];
 
-        // AMENDED: Now strictly checks that the order handler_id is the current user.
-        // It no longer auto-pulls unclaimed orders based on customer assignment.
-        $query = Order::whereIn('status', $status)->where('handler_id', $user->id);
+        $query = Order::query();
 
         if ($request->filled('search')) {
             $term = $request->search;
@@ -27,7 +26,32 @@ class OrderManagementController extends Controller
         }
 
         if ($request->filled('status') && in_array($request->status, $status)) {
-            $query->where('status', $request->status);
+            if ($request->status === 'draft') {
+                // 🚀 Draft 逻辑：寻找分配给自己，或者还没有分配 CS 的顾客的草稿单
+                $query->where('status', 'draft')
+                      ->whereHas('user', function ($q) use ($user) {
+                          $q->where('assigned_cs_id', $user->id)
+                            ->orWhereNull('assigned_cs_id');
+                      });
+            } else {
+                // 🚀 其他正常状态：严格校验 handler_id
+                $query->where('status', $request->status)->where('handler_id', $user->id);
+            }
+        } else {
+            // 🚀 "All Status" 时，合并正常单和符合条件的 Draft 单
+            $query->where(function ($q) use ($user, $status) {
+                $q->where(function ($sq) use ($user, $status) {
+                    $sq->whereIn('status', array_diff($status, ['draft']))
+                       ->where('handler_id', $user->id);
+                })
+                ->orWhere(function ($sq) use ($user) {
+                    $sq->where('status', 'draft')
+                       ->whereHas('user', function ($uq) use ($user) {
+                           $uq->where('assigned_cs_id', $user->id)
+                              ->orWhereNull('assigned_cs_id');
+                       });
+                });
+            });
         }
 
         $myOrders = $query->latest()->paginate(15)->withQueryString();
@@ -205,7 +229,6 @@ class OrderManagementController extends Controller
         return view('cs.orders.cancellations', compact('requests'));
     }
 
-    // 🚀 这里就是之前重复了的 cancel 方法，现在只有一个了！
     public function cancel(\App\Http\Requests\CS\CancelOrderRequest $request, Order $order)
     {
         $user = auth()->user();

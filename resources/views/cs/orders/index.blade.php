@@ -40,19 +40,34 @@
                             <tbody>
                                 @foreach ($myOrders as $order)
                                     <tr class="border-b hover:bg-gray-50 transition-colors">
-                                        <td class="px-4 py-4 font-mono text-sm">{{ $order->order_number }}</td>
+                                        <td class="px-4 py-4 font-mono text-sm">
+                                            {{ $order->order_number ?? __('DRAFT') }}</td>
                                         <td class="px-4 py-4 text-sm font-bold text-gray-800">{{ $order->user->name }}
                                         </td>
                                         <td class="px-4 py-4">
+                                            {{-- 🚀 针对 Draft 增加了专门的 UI 颜色样式 --}}
                                             <span
                                                 class="px-2 py-1 rounded-full text-[10px] font-black uppercase shadow-sm
-                                                {{ $order->status === 'pending' ? 'bg-yellow-100 text-yellow-800 border border-yellow-300' : 'bg-blue-100 text-blue-800 border border-blue-300' }}">
-                                                {{ $order->status }}
+                                                {{ $order->status === 'pending' ? 'bg-yellow-100 text-yellow-800 border border-yellow-300' : '' }}
+                                                {{ $order->status === 'draft' ? 'bg-gray-100 text-gray-500 border border-gray-300' : '' }}
+                                                {{ !in_array($order->status, ['pending', 'draft']) ? 'bg-blue-100 text-blue-800 border border-blue-300' : '' }}">
+                                                {{ str_replace('_', ' ', $order->status) }}
                                             </span>
                                         </td>
                                         <td class="px-4 py-4 text-right">
                                             <div class="flex items-center justify-end gap-2">
-                                                @if (is_null($order->handler_id))
+
+                                                {{-- 🚀 如果订单是 Draft，禁止 Claim，只显示 View 按钮 --}}
+                                                @if ($order->status === 'draft')
+                                                    <span
+                                                        class="text-[10px] font-bold text-gray-400 italic mr-2">{{ __('Customer Editing') }}</span>
+                                                    <a href="{{ route('office.orders.show', $order) }}"
+                                                        class="inline-block bg-gray-50 text-gray-600 hover:bg-gray-200 px-4 py-2 rounded-lg text-xs font-black uppercase transition border border-gray-200">
+                                                        {{ __('View') }}
+                                                    </a>
+
+                                                    {{-- 原有逻辑：Pending 且没人接的单，显示 Claim 按钮 --}}
+                                                @elseif (is_null($order->handler_id))
                                                     <form action="{{ route('office.orders.claim', $order) }}"
                                                         method="POST">
                                                         @csrf
@@ -61,6 +76,8 @@
                                                             {{ __('Claim My Customer Order') }}
                                                         </button>
                                                     </form>
+
+                                                    {{-- 原有逻辑：已经接手并且进行中的订单 --}}
                                                 @else
                                                     @if (in_array($order->status, ['approved', 'in_transit', 'completed']))
                                                         {{-- 1. View Button (Opens in new tab to view only) --}}

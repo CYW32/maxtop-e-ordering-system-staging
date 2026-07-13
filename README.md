@@ -77,6 +77,6 @@ The Laravel framework is open-sourced software licensed under the [MIT license](
 
 ##
 
-## Update Details (v61)(zj)
+## Update Details (v62)(zj)
 ** Solve:
-* make all to !== to !=.
+* add the draft status on cs staff

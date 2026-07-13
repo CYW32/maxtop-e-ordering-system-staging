@@ -145,148 +145,151 @@
                         </table>
                     </div>
 
-                    {{-- 3. INTERNAL OFFICE NOTES (TIMELINE UI) --}}
-                    <div class="bg-white p-8 rounded-[2.5rem] border border-gray-100 shadow-sm">
-                        <h3
-                            class="text-[10px] font-black uppercase text-gray-400 mb-6 tracking-widest flex items-center gap-2">
-                            <svg class="w-4 h-4 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-                                stroke-width="2.5">
-                                <path stroke-linecap="round" stroke-linejoin="round"
-                                    d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-                            </svg>
-                            {{ __('Internal Office Log (Private)') }}
-                        </h3>
+                    {{-- 3. INTERNAL OFFICE NOTES (TIMELINE UI) - 🚀 HIDE IF DRAFT --}}
+                    @if ($order->status !== 'draft')
+                        <div class="bg-white p-8 rounded-[2.5rem] border border-gray-100 shadow-sm">
+                            <h3
+                                class="text-[10px] font-black uppercase text-gray-400 mb-6 tracking-widest flex items-center gap-2">
+                                <svg class="w-4 h-4 text-gray-300" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor" stroke-width="2.5">
+                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                        d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                                </svg>
+                                {{ __('Internal Office Log (Private)') }}
+                            </h3>
 
-                        {{-- Scrollable Chat Timeline (With Auto-Healer) --}}
-                        <div class="mb-6 space-y-4 max-h-[350px] overflow-y-auto pr-2"
-                            style="scrollbar-width: thin; scrollbar-color: #E5E7EB transparent;">
-                            @php
-                                $rawNotes = $order->internal_notes;
-                                $notes = [];
+                            {{-- Scrollable Chat Timeline (With Auto-Healer) --}}
+                            <div class="mb-6 space-y-4 max-h-[350px] overflow-y-auto pr-2"
+                                style="scrollbar-width: thin; scrollbar-color: #E5E7EB transparent;">
+                                @php
+                                    $rawNotes = $order->internal_notes;
+                                    $notes = [];
 
-                                if (!empty($rawNotes)) {
-                                    $decoded = json_decode($rawNotes, true);
-                                    if (is_string($decoded)) {
-                                        $decoded = json_decode($decoded, true);
-                                    }
+                                    if (!empty($rawNotes)) {
+                                        $decoded = json_decode($rawNotes, true);
+                                        if (is_string($decoded)) {
+                                            $decoded = json_decode($decoded, true);
+                                        }
 
-                                    if (is_array($decoded)) {
-                                        $notes = $decoded;
-                                    } else {
-                                        $notes = [
-                                            [
-                                                'user' => 'Legacy Record',
-                                                'role' => 'System',
-                                                'note' => $rawNotes,
-                                                'time' => $order->updated_at->format('d M Y | H:i'),
-                                            ],
-                                        ];
-                                    }
-                                }
-
-                                // Unpack corrupted UI notes on the fly
-                                $displayNotes = [];
-                                foreach ($notes as $n) {
-                                    if (
-                                        ($n['user'] === 'Legacy Record' || $n['user'] === 'Previous Record') &&
-                                        is_string($n['note'])
-                                    ) {
-                                        $noteStr = trim($n['note']);
-                                        if (str_starts_with($noteStr, '[') && str_ends_with($noteStr, ']')) {
-                                            $unpacked = json_decode($noteStr, true);
-                                            if (is_array($unpacked)) {
-                                                $displayNotes = array_merge($displayNotes, $unpacked);
-                                                continue;
-                                            }
+                                        if (is_array($decoded)) {
+                                            $notes = $decoded;
+                                        } else {
+                                            $notes = [
+                                                [
+                                                    'user' => 'Legacy Record',
+                                                    'role' => 'System',
+                                                    'note' => $rawNotes,
+                                                    'time' => $order->updated_at->format('d M Y | H:i'),
+                                                ],
+                                            ];
                                         }
                                     }
-                                    $displayNotes[] = $n;
-                                }
-                                $displayNotes = array_reverse($displayNotes);
-                            @endphp
 
-                            @forelse ($displayNotes as $note)
-                                <div
-                                    class="p-5 bg-blue-50/50 rounded-[1.5rem] border border-blue-100/50 relative group transition-colors hover:bg-blue-50">
-                                    <div class="flex items-start justify-between mb-3">
-                                        <div class="flex items-center gap-3">
-                                            <div
-                                                class="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center text-white font-black text-[10px] shadow-md shadow-blue-200">
-                                                {{ strtoupper(substr($note['user'], 0, 2)) }}
-                                            </div>
-                                            <div class="flex flex-col">
-                                                <span
-                                                    class="text-[10px] font-black text-gray-900 uppercase tracking-tight">{{ $note['user'] }}</span>
-                                                <span
-                                                    class="text-[8px] font-bold text-blue-500 uppercase">{{ str_replace('_', ' ', $note['role']) }}</span>
-                                            </div>
-                                        </div>
-                                        <span
-                                            class="text-[9px] font-black text-gray-400 uppercase tracking-tighter">{{ $note['time'] }}</span>
-                                    </div>
+                                    // Unpack corrupted UI notes on the fly
+                                    $displayNotes = [];
+                                    foreach ($notes as $n) {
+                                        if (
+                                            ($n['user'] === 'Legacy Record' || $n['user'] === 'Previous Record') &&
+                                            is_string($n['note'])
+                                        ) {
+                                            $noteStr = trim($n['note']);
+                                            if (str_starts_with($noteStr, '[') && str_ends_with($noteStr, ']')) {
+                                                $unpacked = json_decode($noteStr, true);
+                                                if (is_array($unpacked)) {
+                                                    $displayNotes = array_merge($displayNotes, $unpacked);
+                                                    continue;
+                                                }
+                                            }
+                                        }
+                                        $displayNotes[] = $n;
+                                    }
+                                    $displayNotes = array_reverse($displayNotes);
+                                @endphp
+
+                                @forelse ($displayNotes as $note)
                                     <div
-                                        class="text-[11px] font-bold text-gray-700 whitespace-pre-wrap leading-relaxed ml-11">
-                                        {{ $note['note'] }}
+                                        class="p-5 bg-blue-50/50 rounded-[1.5rem] border border-blue-100/50 relative group transition-colors hover:bg-blue-50">
+                                        <div class="flex items-start justify-between mb-3">
+                                            <div class="flex items-center gap-3">
+                                                <div
+                                                    class="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center text-white font-black text-[10px] shadow-md shadow-blue-200">
+                                                    {{ strtoupper(substr($note['user'], 0, 2)) }}
+                                                </div>
+                                                <div class="flex flex-col">
+                                                    <span
+                                                        class="text-[10px] font-black text-gray-900 uppercase tracking-tight">{{ $note['user'] }}</span>
+                                                    <span
+                                                        class="text-[8px] font-bold text-blue-500 uppercase">{{ str_replace('_', ' ', $note['role']) }}</span>
+                                                </div>
+                                            </div>
+                                            <span
+                                                class="text-[9px] font-black text-gray-400 uppercase tracking-tighter">{{ $note['time'] }}</span>
+                                        </div>
+                                        <div
+                                            class="text-[11px] font-bold text-gray-700 whitespace-pre-wrap leading-relaxed ml-11">
+                                            {{ $note['note'] }}
+                                        </div>
                                     </div>
-                                </div>
-                            @empty
+                                @empty
+                                    <div
+                                        class="p-6 bg-gray-50 rounded-[1.5rem] border border-dashed border-gray-200 flex flex-col items-center justify-center text-center">
+                                        <svg class="w-8 h-8 text-gray-300 mb-2" fill="none" viewBox="0 0 24 24"
+                                            stroke="currentColor" stroke-width="2">
+                                            <path stroke-linecap="round" stroke-linejoin="round"
+                                                d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                                        </svg>
+                                        <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+                                            {{ __('No internal remarks recorded yet.') }}</p>
+                                    </div>
+                                @endforelse
+                            </div>
+
+                            <hr class="border-gray-100 mb-6">
+
+                            {{-- Add Remark Form (Locked if past approved) --}}
+                            @if (in_array($order->status, ['pending', 'approved']))
+                                <form action="{{ route('office.orders.updateStatus', $order) }}" method="POST"
+                                    class="space-y-4">
+                                    @csrf
+                                    @method('PUT')
+                                    <input type="hidden" name="status" value="{{ $order->status }}">
+
+                                    <div>
+                                        <label
+                                            class="block text-[10px] font-black text-blue-600 uppercase mb-2 ml-2 tracking-widest flex items-center gap-1">
+                                            <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24"
+                                                stroke="currentColor" stroke-width="3">
+                                                <path stroke-linecap="round" stroke-linejoin="round"
+                                                    d="M12 4v16m8-8H4" />
+                                            </svg>
+                                            {{ __('Add New Remark') }}
+                                        </label>
+                                        <textarea name="internal_notes" rows="3" required
+                                            class="w-full border-gray-200 bg-gray-50/50 rounded-[1.5rem] text-sm font-bold text-gray-700 focus:ring-blue-500 focus:border-blue-400 transition-all shadow-sm placeholder-gray-400"
+                                            placeholder="{{ __('Type your remark, instruction, or call log here...') }}"></textarea>
+                                    </div>
+
+                                    <div class="flex justify-end">
+                                        <x-primary-button
+                                            class="bg-blue-600 hover:bg-blue-700 py-3 px-8 rounded-2xl text-[10px] font-black uppercase shadow-lg shadow-blue-200 transition-all">
+                                            {{ __('Submit Remark') }}
+                                        </x-primary-button>
+                                    </div>
+                                </form>
+                            @else
                                 <div
-                                    class="p-6 bg-gray-50 rounded-[1.5rem] border border-dashed border-gray-200 flex flex-col items-center justify-center text-center">
-                                    <svg class="w-8 h-8 text-gray-300 mb-2" fill="none" viewBox="0 0 24 24"
+                                    class="mt-4 p-5 bg-gray-50 rounded-[1.5rem] border border-gray-200 flex flex-col items-center justify-center text-center shadow-inner">
+                                    <svg class="w-6 h-6 text-gray-300 mb-2" fill="none" viewBox="0 0 24 24"
                                         stroke="currentColor" stroke-width="2">
                                         <path stroke-linecap="round" stroke-linejoin="round"
-                                            d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                                            d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                                     </svg>
-                                    <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
-                                        {{ __('No internal remarks recorded yet.') }}</p>
+                                    <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest">
+                                        {{ __('Timeline locked. Order has passed the approved stage.') }}</p>
                                 </div>
-                            @endforelse
+                            @endif
                         </div>
-
-                        <hr class="border-gray-100 mb-6">
-
-                        {{-- Add Remark Form (Locked if past approved) --}}
-                        @if (in_array($order->status, ['pending', 'approved']))
-                            <form action="{{ route('office.orders.updateStatus', $order) }}" method="POST"
-                                class="space-y-4">
-                                @csrf
-                                @method('PUT')
-                                <input type="hidden" name="status" value="{{ $order->status }}">
-
-                                <div>
-                                    <label
-                                        class="block text-[10px] font-black text-blue-600 uppercase mb-2 ml-2 tracking-widest flex items-center gap-1">
-                                        <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"
-                                            stroke-width="3">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-                                        </svg>
-                                        {{ __('Add New Remark') }}
-                                    </label>
-                                    <textarea name="internal_notes" rows="3" required
-                                        class="w-full border-gray-200 bg-gray-50/50 rounded-[1.5rem] text-sm font-bold text-gray-700 focus:ring-blue-500 focus:border-blue-400 transition-all shadow-sm placeholder-gray-400"
-                                        placeholder="{{ __('Type your remark, instruction, or call log here...') }}"></textarea>
-                                </div>
-
-                                <div class="flex justify-end">
-                                    <x-primary-button
-                                        class="bg-blue-600 hover:bg-blue-700 py-3 px-8 rounded-2xl text-[10px] font-black uppercase shadow-lg shadow-blue-200 transition-all">
-                                        {{ __('Submit Remark') }}
-                                    </x-primary-button>
-                                </div>
-                            </form>
-                        @else
-                            <div
-                                class="mt-4 p-5 bg-gray-50 rounded-[1.5rem] border border-gray-200 flex flex-col items-center justify-center text-center shadow-inner">
-                                <svg class="w-6 h-6 text-gray-300 mb-2" fill="none" viewBox="0 0 24 24"
-                                    stroke="currentColor" stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round"
-                                        d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                                </svg>
-                                <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest">
-                                    {{ __('Timeline locked. Order has passed the approved stage.') }}</p>
-                            </div>
-                        @endif
-                    </div>
+                    @endif
 
                     {{-- 4. PRIVILEGED AUDIT TRAIL [Internal Order Audit Protocol] --}}
                     @hasanyrole('admin|cs_leader')
@@ -414,8 +417,8 @@
                         </div>
                     </div>
 
-                    {{-- 6. FULFILLMENT ACTIONS --}}
-                    @if (!in_array($order->status, ['delivered', 'cancelled']))
+                    {{-- 6. FULFILLMENT ACTIONS - 🚀 Added 'draft' to the excluded statuses --}}
+                    @if (!in_array($order->status, ['draft', 'delivered', 'cancelled']))
                         <div class="bg-white p-8 rounded-[2.5rem] border border-gray-100 shadow-sm space-y-6">
                             <h3
                                 class="text-[10px] font-black uppercase text-gray-400 tracking-widest border-b border-gray-50 pb-2">
@@ -566,9 +569,9 @@
                         </div>
                     @endif
 
-                    {{-- 7. HANDOVER PROTOCOL --}}
+                    {{-- 7. HANDOVER PROTOCOL - 🚀 Added 'draft' to the excluded statuses --}}
                     @if (
-                        !in_array($order->status, ['in_transit', 'delivered', 'cancelled']) &&
+                        !in_array($order->status, ['draft', 'in_transit', 'delivered', 'cancelled']) &&
                             (auth()->user()->hasAnyRole(['admin', 'cs_leader']) ||
                                 $order->handler_id == auth()->id()))
 

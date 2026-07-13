@@ -13,6 +13,13 @@ class Order extends Model
 {
     use LogsActivity, Searchable;
 
+    // 强制类型转换：解决类型不匹配导致 403 问题的根源
+    protected $casts = [
+        'handler_id' => 'integer',
+        'user_id' => 'integer',
+        'cancellation_requested_by' => 'integer',
+    ];
+
     // Temporary variable to hold the combined text before saving to database
     public $status_change_reason = null; 
 
