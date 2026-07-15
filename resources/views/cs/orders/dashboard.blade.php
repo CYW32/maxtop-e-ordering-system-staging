@@ -63,16 +63,14 @@
                 </div>
             @endhasanyrole
 
-            {{-- Stats Container: Addendum Section 4.b --}}
-            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
+            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-8">
                 @foreach ($stats as $label => $count)
                     @php
                         // Map the label to the database status column value
                         $statusValue = match ($label) {
                             'Pending' => 'pending',
                             'Approved' => 'approved',
-                            'In Transit' => 'in_transit',
-                            'Delivered' => 'delivered',
+                            'Received' => 'received',
                             'Cancelled' => 'cancelled',
                             default => '',
                         };
@@ -110,13 +108,12 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
 
-                        {{-- On-going Orders: Fulfills Section 5.a --}}
+                        {{-- On-going Orders --}}
                         <a href="{{ route('office.orders.index') }}"
                             class="relative flex items-center justify-center bg-blue-600 text-white px-4 py-3 rounded-xl text-[10px] font-black uppercase hover:bg-blue-700 transition shadow-sm">
                             {{ __('On-going Orders') }}
 
                             @php
-                                // Inline calculation for specific CS pending orders
                                 $ongoingPendingCount = \App\Models\Order::where('handler_id', auth()->id())
                                     ->where('status', 'pending')
                                     ->count();
@@ -130,7 +127,7 @@
                             @endif
                         </a>
 
-                        {{-- Claiming Queue: Fulfills Section 5.b --}}
+                        {{-- Claiming Queue --}}
                         <a href="{{ route('office.orders.queue') }}"
                             class="relative flex items-center justify-center bg-orange-600 text-white px-4 py-3 rounded-xl text-[10px] font-black uppercase hover:bg-orange-700 transition shadow-lg shadow-orange-900/20">
                             {{ __('Claiming Queue') }}
@@ -144,7 +141,6 @@
                                     ->count();
                             @endphp
 
-                            {{-- AMENDED: Added @if check so it ONLY shows if count is greater than 0 --}}
                             @if ($queueCount > 0)
                                 <span
                                     class="absolute -top-2 -right-2 bg-white text-orange-600 w-5 h-5 rounded-full flex items-center justify-center text-[9px] border-2 border-orange-600 shadow-sm animate-bounce">
@@ -153,13 +149,13 @@
                             @endif
                         </a>
 
-                        {{-- My Claimed Orders: Fulfills Section 5.c --}}
+                        {{-- My Claimed Orders --}}
                         <a href="{{ route('office.orders.history') }}"
                             class="flex items-center justify-center bg-gray-800 text-white px-4 py-3 rounded-xl text-[10px] font-black uppercase hover:bg-gray-900 transition shadow-lg shadow-gray-900/20">
                             {{ __('My Claimed Orders') }}
                         </a>
 
-                        {{-- Product Management: Fulfills Section 2.c.1 --}}
+                        {{-- Product Management --}}
                         <a href="{{ route('items.index') }}"
                             class="flex items-center justify-center border-2 border-blue-600 text-blue-600 px-4 py-3 rounded-xl text-[10px] font-black uppercase hover:bg-blue-50 transition">
                             {{ __('Manage Products') }}

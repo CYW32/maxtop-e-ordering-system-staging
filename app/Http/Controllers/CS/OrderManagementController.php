@@ -13,8 +13,7 @@ class OrderManagementController extends Controller
     public function index(Request $request)
     {
         $user = auth()->user();
-        // 🚀 添加了 'draft' 到状态列表
-        $status = ['draft', 'pending', 'approved', 'in_transit', 'delivered', 'cancelled'];
+        $status = ['draft', 'pending', 'approved', 'received', 'cancelled'];
 
         $query = Order::query();
 
@@ -27,18 +26,15 @@ class OrderManagementController extends Controller
 
         if ($request->filled('status') && in_array($request->status, $status)) {
             if ($request->status === 'draft') {
-                // 🚀 Draft 逻辑：寻找分配给自己，或者还没有分配 CS 的顾客的草稿单
                 $query->where('status', 'draft')
                       ->whereHas('user', function ($q) use ($user) {
                           $q->where('assigned_cs_id', $user->id)
                             ->orWhereNull('assigned_cs_id');
                       });
             } else {
-                // 🚀 其他正常状态：严格校验 handler_id
                 $query->where('status', $request->status)->where('handler_id', $user->id);
             }
         } else {
-            // 🚀 "All Status" 时，合并正常单和符合条件的 Draft 单
             $query->where(function ($q) use ($user, $status) {
                 $q->where(function ($sq) use ($user, $status) {
                     $sq->whereIn('status', array_diff($status, ['draft']))
@@ -61,8 +57,6 @@ class OrderManagementController extends Controller
 
     public function queue(Request $request)
     {
-        // AMENDED: Now pulls ALL pending orders that do not have a handler yet.
-        // Removed the check that hides orders if the customer already has an assigned CS.
         $query = Order::where('status', 'pending')->whereNull('handler_id');
 
         if ($request->filled('search')) {
@@ -107,8 +101,8 @@ class OrderManagementController extends Controller
             'handover_reason' => 'required|string|max:500',
         ]);
 
-        if (in_array($order->status, ['in_transit', 'delivered', 'cancelled'])) {
-            return redirect()->back()->with('error', 'Orders that are already In Transit or Delivered cannot be transferred.');
+        if (in_array($order->status, ['received', 'cancelled'])) {
+            return redirect()->back()->with('error', 'Orders that are already Received or Cancelled cannot be transferred.');
         }
 
         if ($order->handler_id == $request->new_handler_id) {
@@ -118,17 +112,11 @@ class OrderManagementController extends Controller
         $oldHandlerName = $order->handler->name ?? 'Unassigned';
         $newHandler = User::findOrFail($request->new_handler_id);
 
-        if (
-            $order->handler_id != auth()->id() &&
-            !auth()
-                ->user()
-                ->hasAnyRole(['admin', 'cs_leader'])
-        ) {
+        if ($order->handler_id != auth()->id() && !auth()->user()->hasAnyRole(['admin', 'cs_leader'])) {
             abort(403, 'Unauthorized handover attempt.');
         }
 
         $order->status_change_reason = "Transferred to {$newHandler->name}. Reason: " . $request->handover_reason;
-
         $order->update(['handler_id' => $newHandler->id]);
 
         activity('order')
@@ -136,9 +124,7 @@ class OrderManagementController extends Controller
             ->causedBy(auth()->user())
             ->log("Order handed over from {$oldHandlerName} to {$newHandler->name}. Reason: {$request->handover_reason}");
 
-        return redirect()
-            ->back()
-            ->with('success', "Order handed over to {$newHandler->name}.");
+        return redirect()->back()->with('success', "Order handed over to {$newHandler->name}.");
     }
 
     public function claim(Order $order)
@@ -148,13 +134,9 @@ class OrderManagementController extends Controller
         }
 
         DB::transaction(function () use ($order) {
-            // 1. 永远只更新当前这张订单的 handler_id（谁接单，谁负责这张单）
             $order->update(['handler_id' => auth()->id()]);
-
             $customer = $order->user;
 
-            // 2. 核心修改：用 Permission 判断是否要自动绑定顾客 (Responsible CS Staff)
-            // 只有当角色在 Matrix 拥有 'auto_bind_customer' 权限时，才会去修改顾客的 assigned_cs_id
             if (auth()->user()->can('auto_bind_customer')) {
                 if (is_null($customer->assigned_cs_id)) {
                     $customer->update(['assigned_cs_id' => auth()->id()]);
@@ -187,9 +169,7 @@ class OrderManagementController extends Controller
             ->causedBy(auth()->user())
             ->log('Order claimed by CS Staff');
 
-        return redirect()
-            ->route('dashboard')
-            ->with('success', "Order ({$order->order_number}) has been claimed.");
+        return redirect()->route('dashboard')->with('success', "Order ({$order->order_number}) has been claimed.");
     }
 
     public function approve(Order $order)
@@ -234,11 +214,10 @@ class OrderManagementController extends Controller
         $user = auth()->user();
         $this->authorizeAction($order);
 
-        if (in_array($order->status, ['in_transit', 'delivered'])) {
-            return redirect()->back()->with('error', 'Operation Denied: Orders that are already in transit or delivered cannot be cancelled.');
+        if ($order->status === 'received') {
+            return redirect()->back()->with('error', 'Operation Denied: Orders that are already received cannot be cancelled.');
         }
 
-        // 1. CS Staff 请求取消
         if ($order->status === 'approved' && $user->hasRole('cs_staff')) {
             $order->status_change_reason = $request->cancellation_reason;
 
@@ -255,10 +234,8 @@ class OrderManagementController extends Controller
             abort(403, 'Unauthorized: CS Staff cannot finalize cancellation requests.');
         }
 
-        // 智能拼接原因：如果没写原因就不显示 Note 前缀
         $managerNote = $request->filled('cancellation_reason') ? ' Note: ' . $request->cancellation_reason : '';
 
-        // 2. 经理驳回 (Reject)
         if ($request->input('action') === 'reject') {
             $order->status_change_reason = 'Cancellation Denied.' . $managerNote;
 
@@ -271,7 +248,6 @@ class OrderManagementController extends Controller
             return redirect()->route('office.orders.show', $order)->with('success', 'Request rejected. Order reverted back to Approved status.');
         }
 
-        // 3. 经理批准 (Approve)
         $order->status_change_reason = 'Cancellation Approved.' . $managerNote;
 
         $order->update([
@@ -285,30 +261,16 @@ class OrderManagementController extends Controller
 
     public function updateStatus(Request $request, Order $order)
     {
-        if (
-            $order->handler_id != auth()->id() &&
-            !auth()
-                ->user()
-                ->hasAnyRole(['admin', 'cs_leader'])
-        ) {
+        if ($order->handler_id != auth()->id() && !auth()->user()->hasAnyRole(['admin', 'cs_leader'])) {
             abort(403);
         }
 
         $validated = $request->validate([
-            'status' => 'required|in:pending,approved,in_transit,delivered',
+            'status' => 'required|in:pending,approved,received',
             'internal_notes' => 'nullable|string',
-            'tracking_number' => 'required_if:status,in_transit|nullable|string',
-            'logistics_carrier' => 'required_if:status,in_transit|nullable|string',
         ]);
 
         $updateData = ['status' => $request->status];
-
-        if ($request->has('tracking_number')) {
-            $updateData['tracking_number'] = $request->tracking_number;
-        }
-        if ($request->has('logistics_carrier')) {
-            $updateData['logistics_carrier'] = $request->logistics_carrier;
-        }
 
         if ($request->filled('internal_notes')) {
             if (!in_array($order->status, ['pending', 'approved'])) {
@@ -377,7 +339,7 @@ class OrderManagementController extends Controller
     public function history(Request $request)
     {
         $user = auth()->user();
-        $status = ['draft', 'pending', 'approved', 'in_transit', 'delivered', 'cancelled'];
+        $status = ['draft', 'pending', 'approved', 'received', 'cancelled'];
 
         $query = Order::where('handler_id', $user->id);
 
@@ -412,15 +374,11 @@ class OrderManagementController extends Controller
 
     public function allOrders(Request $request)
     {
-        if (
-            !auth()
-                ->user()
-                ->hasAnyRole(['admin', 'cs_leader'])
-        ) {
+        if (!auth()->user()->hasAnyRole(['admin', 'cs_leader'])) {
             abort(403, 'Unauthorized: Master oversight restricted to Leadership.');
         }
 
-        $status = ['draft', 'pending', 'approved', 'in_transit', 'delivered', 'cancelled', 'cancellation_requested'];
+        $status = ['draft', 'pending', 'approved', 'received', 'cancelled', 'cancellation_requested'];
 
         $query = Order::with(['user.company', 'handler']);
 

@@ -4,7 +4,6 @@
     </x-slot>
 
     <div class="py-12">
-        {{-- 🚀 FIX: Added 'max-w-7xl mx-auto sm:px-6 lg:px-8 mb-10' to align perfectly and create a large gap --}}
         <div
             class="max-w-7xl mx-auto sm:px-6 lg:px-8 mb-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
             <div>
@@ -26,8 +25,7 @@
                         class="px-4 py-1.5 rounded-full text-[10px] font-black uppercase border shadow-sm
                         {{ $order->status === 'pending' ? 'bg-yellow-100 text-yellow-800 border-yellow-300' : '' }}
                         {{ $order->status === 'approved' ? 'bg-green-100 text-green-800 border-green-300' : '' }}
-                        {{ $order->status === 'in_transit' ? 'bg-blue-100 text-blue-800 border-blue-300' : '' }}
-                        {{ $order->status === 'delivered' ? 'bg-gray-100 text-gray-800 border-gray-300' : '' }}
+                        {{ $order->status === 'received' ? 'bg-blue-100 text-blue-800 border-blue-300' : '' }}
                         {{ $order->status === 'cancelled' ? 'bg-red-100 text-red-800 border-red-300' : '' }}
                         {{ $order->status === 'draft' ? 'bg-gray-50 text-gray-500 border-gray-200' : '' }}
                         {{ $order->status === 'cancellation_requested' ? 'bg-purple-100 text-purple-800 border-purple-300' : '' }}">
@@ -145,7 +143,7 @@
                         </table>
                     </div>
 
-                    {{-- 3. INTERNAL OFFICE NOTES (TIMELINE UI) - 🚀 HIDE IF DRAFT --}}
+                    {{-- 3. INTERNAL OFFICE NOTES --}}
                     @if ($order->status !== 'draft')
                         <div class="bg-white p-8 rounded-[2.5rem] border border-gray-100 shadow-sm">
                             <h3
@@ -158,7 +156,6 @@
                                 {{ __('Internal Office Log (Private)') }}
                             </h3>
 
-                            {{-- Scrollable Chat Timeline (With Auto-Healer) --}}
                             <div class="mb-6 space-y-4 max-h-[350px] overflow-y-auto pr-2"
                                 style="scrollbar-width: thin; scrollbar-color: #E5E7EB transparent;">
                                 @php
@@ -185,7 +182,6 @@
                                         }
                                     }
 
-                                    // Unpack corrupted UI notes on the fly
                                     $displayNotes = [];
                                     foreach ($notes as $n) {
                                         if (
@@ -246,7 +242,6 @@
 
                             <hr class="border-gray-100 mb-6">
 
-                            {{-- Add Remark Form (Locked if past approved) --}}
                             @if (in_array($order->status, ['pending', 'approved']))
                                 <form action="{{ route('office.orders.updateStatus', $order) }}" method="POST"
                                     class="space-y-4">
@@ -291,7 +286,7 @@
                         </div>
                     @endif
 
-                    {{-- 4. PRIVILEGED AUDIT TRAIL [Internal Order Audit Protocol] --}}
+                    {{-- 4. PRIVILEGED AUDIT TRAIL --}}
                     @hasanyrole('admin|cs_leader')
                         <div class="bg-white overflow-hidden shadow-sm sm:rounded-[2.5rem] border border-gray-100">
                             <div class="p-8 border-b border-gray-50 flex items-center gap-2">
@@ -417,8 +412,8 @@
                         </div>
                     </div>
 
-                    {{-- 6. FULFILLMENT ACTIONS - 🚀 Added 'draft' to the excluded statuses --}}
-                    @if (!in_array($order->status, ['draft', 'delivered', 'cancelled']))
+                    {{-- 6. FULFILLMENT ACTIONS --}}
+                    @if (!in_array($order->status, ['draft', 'received', 'cancelled']))
                         <div class="bg-white p-8 rounded-[2.5rem] border border-gray-100 shadow-sm space-y-6">
                             <h3
                                 class="text-[10px] font-black uppercase text-gray-400 tracking-widest border-b border-gray-50 pb-2">
@@ -447,48 +442,13 @@
                                 </form>
                             @endif
 
-                            {{-- DISPATCH / MARK IN TRANSIT --}}
+                            {{-- RECEIVED ORDER BUTTON --}}
                             @if ($order->status === 'approved' && $order->handler_id == auth()->id())
                                 <form action="{{ route('office.orders.updateStatus', $order) }}" method="POST"
-                                    class="space-y-4"
-                                    onsubmit="return confirm('{{ __('Are you sure you want to mark this order as IN TRANSIT? Please double check the tracking number.') }}');">
+                                    onsubmit="return confirm('{{ __('Are you sure you want to mark this order as RECEIVED? This signifies the end of the order lifecycle.') }}');">
                                     @csrf
                                     @method('PUT')
-                                    <input type="hidden" name="status" value="in_transit">
-                                    <div>
-                                        <label
-                                            class="text-[9px] font-black text-gray-500 uppercase block mb-2">{{ __('Logistics Provider') }}</label>
-                                        <input type="text" name="logistics_carrier" required
-                                            class="w-full bg-gray-50 border-gray-200 rounded-xl text-sm"
-                                            placeholder="e.g. DHL, Skynet">
-                                    </div>
-                                    <div>
-                                        <label
-                                            class="text-[9px] font-black text-gray-500 uppercase block mb-2">{{ __('Tracking Reference #') }}</label>
-                                        <input type="text" name="tracking_number" required
-                                            class="w-full bg-gray-50 border-gray-200 rounded-xl text-sm"
-                                            placeholder="e.g. TRK990122">
-                                    </div>
-                                    <button type="submit"
-                                        class="w-full bg-blue-600 hover:bg-blue-700 text-white py-4 rounded-2xl text-xs font-black uppercase transition-all shadow-lg shadow-blue-100 flex items-center justify-center gap-3">
-                                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24"
-                                            stroke="currentColor" stroke-width="2.5">
-                                            <path stroke-linecap="round" stroke-linejoin="round"
-                                                d="M8.25 18.75a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 0 1-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124l-.333-5.264a2.25 2.25 0 0 0-1.031-1.613l-3.322-2.14a2.25 2.25 0 0 0-1.233-.368h-2.25v10.5m-11.25-10.5h12m-12 0v1.125m12 0V14.25m-12 0h12" />
-                                        </svg>
-                                        <span>{{ __('Mark In Transit') }}</span>
-                                    </button>
-                                </form>
-                            @endif
-
-                            {{-- DELIVER ORDER BUTTON --}}
-                            @if ($order->status === 'in_transit' && $order->handler_id == auth()->id())
-                                <form action="{{ route('office.orders.updateStatus', $order) }}" method="POST"
-                                    class="mt-6"
-                                    onsubmit="return confirm('{{ __('Are you sure this order has been successfully DELIVERED to the customer? This action cannot be undone.') }}');">
-                                    @csrf
-                                    @method('PUT')
-                                    <input type="hidden" name="status" value="delivered">
+                                    <input type="hidden" name="status" value="received">
 
                                     <button type="submit"
                                         class="w-full bg-gray-800 hover:bg-black text-white py-4 rounded-2xl text-xs font-black uppercase transition-all shadow-lg shadow-gray-200 flex items-center justify-center gap-3">
@@ -497,13 +457,13 @@
                                             <path stroke-linecap="round" stroke-linejoin="round"
                                                 d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                                         </svg>
-                                        <span>{{ __('Mark as Delivered') }}</span>
+                                        <span>{{ __('Mark as Received') }}</span>
                                     </button>
                                 </form>
                             @endif
 
                             {{-- DANGER ZONE: CANCELLATION --}}
-                            @if (!in_array($order->status, ['in_transit', 'delivered']))
+                            @if (!in_array($order->status, ['received']))
                                 <div class="pt-6 border-t border-red-50 space-y-4">
                                     @if ($order->hasPendingCancellationRequest())
                                         <div class="bg-purple-50 p-4 rounded-2xl border border-purple-100">
@@ -569,9 +529,9 @@
                         </div>
                     @endif
 
-                    {{-- 7. HANDOVER PROTOCOL - 🚀 Added 'draft' to the excluded statuses --}}
+                    {{-- 7. HANDOVER PROTOCOL --}}
                     @if (
-                        !in_array($order->status, ['draft', 'in_transit', 'delivered', 'cancelled']) &&
+                        !in_array($order->status, ['draft', 'received', 'cancelled']) &&
                             (auth()->user()->hasAnyRole(['admin', 'cs_leader']) ||
                                 $order->handler_id == auth()->id()))
 

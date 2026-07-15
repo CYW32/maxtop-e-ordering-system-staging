@@ -77,6 +77,6 @@ The Laravel framework is open-sourced software licensed under the [MIT license](
 
 ##
 
-## Update Details (v62)(zj)
+## Update Details (v63)(zj)
 ** Solve:
-* add the draft status on cs staff
+* change the ordering flow as Approved to Received. No more transit and delivered
