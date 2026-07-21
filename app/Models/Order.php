@@ -38,6 +38,14 @@ class Order extends Model
         'order_number', 'status',
     ];
 
+    /**
+     * Get the company/branch that this order belongs to.
+     */
+    public function company()
+    {
+        return $this->belongsTo(\App\Models\Company::class, 'company_id');
+    }
+    
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

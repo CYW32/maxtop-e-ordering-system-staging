@@ -8,61 +8,56 @@ use Illuminate\Http\Request;
 
 class OrderHistoryController extends Controller
 {
-    /**
-     * Display the order history for the logged-in customer.
-     * Includes filtering for Search, Status, Date Range, and Pagination control.
-     */
     public function index(Request $request)
     {
         $user = auth()->user();
+        $company = $user->company;
+        $branches = collect();
 
-        // Base Query: Fetch orders belonging strictly to the logged-in customer
-        $query = Order::where('user_id', $user->id);
+        // 1. Base Query: Exclude drafts and eager load company relationship
+        $query = Order::with('company')->where('status', '!=', 'draft');
 
-        // 1. Keyword Search Filter
-        if ($request->filled('search')) {
-            $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('order_number', 'like', "%{$search}%")
-                  ->orWhere('id', 'like', "%{$search}%");
+        // 2. HQ vs Branch visibility logic (WITH LEGACY DATA FALLBACK)
+        if ($company && $company->isHq()) {
+            $branches = collect([$company])->merge($company->branches()->where('status', 'active')->get());
+            $branchIds = $branches->pluck('id')->toArray();
+
+            $query->where(function ($q) use ($branchIds, $user) {
+                $q->whereIn('company_id', $branchIds)->orWhere('user_id', $user->id);
+            });
+        } else {
+            $query->where(function ($q) use ($company, $user) {
+                $q->where('company_id', $company->id ?? $user->company_id)->orWhere('user_id', $user->id);
             });
         }
 
-        // 2. Status Filter
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
+        if ($request->filled('branch_id')) {
+            $query->where('company_id', $request->branch_id);
         }
 
-        // 3. Date Range Filter
-        if ($request->filled('date_from')) {
-            $query->whereDate('created_at', '>=', $request->date_from);
-        }
-        
-        if ($request->filled('date_to')) {
-            $query->whereDate('created_at', '<=', $request->date_to);
-        }
+        $orders = $query->latest()->paginate(10)->withQueryString();
 
-        // 4. Per Page Logic (Defaults to 10)
-        $allowedPerPage = [10, 25, 100];
-        $perPage = (int) $request->input('per_page', 10);
-        
-        if (!in_array($perPage, $allowedPerPage)) {
-            $perPage = 10;
-        }
-
-        // Fetch Paginated Orders
-        $orders = $query->latest()
-            ->paginate($perPage)
-            ->withQueryString(); 
-
-        return view('customer.orders.index', compact('orders'));
+        return view('customer.orders.index', compact('orders', 'branches', 'company'));
     }
 
-    /**
-     * Display the specific order details.
-     */
     public function show(Order $order)
     {
+        // Security: Ensure user is allowed to view this order
+        $user = auth()->user();
+        $isHq = $user->company && $user->company->isHq();
+        $allowedCompanyIds = $isHq
+            ? collect([$user->company_id])
+                ->merge($user->company->branches()->pluck('id'))
+                ->toArray()
+            : [$user->company_id];
+
+        // Check if the order belongs to an allowed company OR if the user created it (legacy fallback)
+        if (!in_array($order->company_id, $allowedCompanyIds) && $order->user_id !== $user->id) {
+            abort(403, 'Unauthorized access to this order.');
+        }
+
+        $order->load(['items.item', 'items.uom', 'company']);
+
         return view('customer.orders.show', compact('order'));
     }
 }

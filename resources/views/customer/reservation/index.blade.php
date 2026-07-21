@@ -25,17 +25,15 @@
                 </a>
 
                 {{-- ✅ SUBMIT ORDER BUTTON (Desktop Only - Top Right) --}}
-                <form action="{{ route('reservation.submit') }}" method="POST" class="hidden md:block m-0">
-                    @csrf
-                    <button type="submit"
-                        class="inline-flex justify-center items-center gap-2 px-8 py-3 bg-brand-600 text-white hover:bg-brand-700 rounded-xl shadow-lg shadow-brand-500/30 transition-all font-black text-sm tracking-wide transform active:scale-95 outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7">
-                            </path>
-                        </svg>
-                        {{ __('Confirm & Submit Order') }}
-                    </button>
-                </form>
+                {{-- Pointing to master-submit-form using the 'form' attribute --}}
+                <button type="submit" form="master-submit-form"
+                    class="hidden md:inline-flex justify-center items-center gap-2 px-8 py-3 bg-brand-600 text-white hover:bg-brand-700 rounded-xl shadow-lg shadow-brand-500/30 transition-all font-black text-sm tracking-wide transform active:scale-95 outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7">
+                        </path>
+                    </svg>
+                    {{ __('Confirm & Submit Order') }}
+                </button>
             </div>
 
             {{-- OVERVIEW SECTION --}}
@@ -83,6 +81,68 @@
 
                 </div>
             </div>
+
+            {{-- HQ BRANCH SELECTION FORM (Master Form) --}}
+            @if (isset($company) && $company->isHq() && isset($branches) && $branches->count() > 0)
+                <form id="master-submit-form" action="{{ route('reservation.submit') }}" method="POST"
+                    class="bg-white rounded-2xl shadow-sm border border-brand-100 overflow-hidden p-6 mb-6">
+                    @csrf
+                    <div class="mb-4 flex items-center justify-between">
+                        <div>
+                            <h3 class="text-lg font-bold text-gray-900 tracking-tight">
+                                {{ __('Select Branches for this Order') }}</h3>
+                            <p class="text-sm text-gray-500 mt-1">
+                                {{ __('As an HQ, you can submit this cart to multiple branches at once. One order will be generated per selected branch.') }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+                        @foreach ($branches as $branch)
+                            @php
+                                // Check if this loop iteration is the HQ
+                                $isCurrentHq = $branch->id === $company->id;
+                            @endphp
+
+                            <label
+                                class="flex items-center p-4 border {{ $isCurrentHq ? 'border-brand-300 bg-brand-50/40' : 'border-gray-200' }} rounded-xl hover:bg-gray-50 cursor-pointer transition-colors has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50/80 relative overflow-hidden">
+
+                                {{-- 🏆 Distinct UI Difference for HQ --}}
+                                @if ($isCurrentHq)
+                                    <div
+                                        class="absolute top-0 right-0 bg-brand-500 text-white text-[10px] uppercase font-bold px-3 py-1 rounded-bl-lg shadow-sm">
+                                        {{ __('Main HQ') }}
+                                    </div>
+                                @endif
+
+                                <input type="checkbox" name="branch_ids[]" value="{{ $branch->id }}"
+                                    class="w-5 h-5 text-brand-600 border-gray-300 rounded focus:ring-brand-500">
+                                <div class="ml-3">
+                                    <span
+                                        class="block text-sm font-bold {{ $isCurrentHq ? 'text-brand-700' : 'text-gray-900' }}">
+                                        {{ $branch->company_name }}
+                                    </span>
+                                    <span
+                                        class="block text-xs {{ $isCurrentHq ? 'text-brand-500' : 'text-gray-500' }} mt-0.5">
+                                        {{ __('Code:') }} {{ $branch->branch_code ?? $branch->company_code }}
+                                    </span>
+                                </div>
+                            </label>
+                        @endforeach
+                    </div>
+
+                    @error('branch_ids')
+                        <div class="mt-4 p-3 bg-red-50 text-red-600 text-sm font-semibold rounded-lg border border-red-100">
+                            {{ $message }}
+                        </div>
+                    @enderror
+                </form>
+            @else
+                {{-- Hidden form for Normal/Branch users so the submit buttons still work correctly --}}
+                <form id="master-submit-form" action="{{ route('reservation.submit') }}" method="POST" class="hidden">
+                    @csrf
+                </form>
+            @endif
 
             {{-- TABLE SECTION --}}
             <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
@@ -257,19 +317,17 @@
             </div>
 
             {{-- ✅ SUBMIT ORDER BUTTON (Mobile Only - Bottom of Page) --}}
+            {{-- Pointing to master-submit-form using the 'form' attribute --}}
             @if ($items->isNotEmpty())
                 <div class="block md:hidden mt-2 mb-8">
-                    <form action="{{ route('reservation.submit') }}" method="POST" class="m-0 w-full">
-                        @csrf
-                        <button type="submit"
-                            class="w-full inline-flex justify-center items-center gap-2 px-8 py-4 bg-brand-600 text-white hover:bg-brand-700 rounded-xl shadow-lg shadow-brand-500/30 transition-all font-black text-[15px] tracking-wide transform active:scale-95 outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
-                                    d="M5 13l4 4L19 7"></path>
-                            </svg>
-                            {{ __('Confirm & Submit Order') }}
-                        </button>
-                    </form>
+                    <button type="submit" form="master-submit-form"
+                        class="w-full inline-flex justify-center items-center gap-2 px-8 py-4 bg-brand-600 text-white hover:bg-brand-700 rounded-xl shadow-lg shadow-brand-500/30 transition-all font-black text-[15px] tracking-wide transform active:scale-95 outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                                d="M5 13l4 4L19 7"></path>
+                        </svg>
+                        {{ __('Confirm & Submit Order') }}
+                    </button>
                 </div>
             @endif
 

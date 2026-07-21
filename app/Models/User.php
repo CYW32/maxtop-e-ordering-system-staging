@@ -56,6 +56,12 @@ class User extends Authenticatable
      */
     public function hasPendingOrder(): bool
     {
+        // OVERRIDE FOR HQ: HQ users can order for multiple branches sequentially,
+        // so they should never be locked out by the pending check.
+        if ($this->company && $this->company->isHq()) {
+            return false;
+        }
+
         return $this->orders()->where('status', 'pending')->exists();
     }
 
@@ -76,7 +82,10 @@ class User extends Authenticatable
     {
         return $this->orders()->firstOrCreate(
             ['status' => 'draft'],
-            ['order_number' => null]
+            [
+                'order_number' => null,
+                'company_id' => $this->company_id // Explicitly assign the default company ID for the new column
+            ]
         );
     }
 

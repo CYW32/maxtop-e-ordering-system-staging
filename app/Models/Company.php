@@ -56,9 +56,18 @@ class Company extends Model
     {
         return LogOptions::defaults()->logFillable()->logOnlyDirty();
     }
+    
     public function children()
     {
         return $this->hasMany(Company::class, 'parent_id');
+    }
+
+    /**
+     * Check if this company is an HQ (it has no parent_id)
+     */
+    public function isHq(): bool
+    {
+        return is_null($this->parent_id);
     }
 
     /**

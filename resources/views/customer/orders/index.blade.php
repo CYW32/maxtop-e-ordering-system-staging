@@ -31,7 +31,9 @@
                 {{-- Preserve per_page selection when applying other filters --}}
                 <input type="hidden" name="per_page" value="{{ request('per_page', 10) }}">
 
-                <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                {{-- Grid adjusts to 5 columns if HQ, otherwise stays 4 --}}
+                <div
+                    class="grid grid-cols-1 md:grid-cols-{{ isset($company) && $company->isHq() && isset($branches) && $branches->count() > 0 ? '5' : '4' }} gap-6">
 
                     {{-- Search Input --}}
                     <div>
@@ -50,6 +52,27 @@
                                 class="w-full pl-11 pr-4 py-3 bg-gray-50 border-gray-200 text-gray-900 rounded-xl text-sm font-semibold focus:ring-4 focus:ring-brand-500/10 focus:border-brand-400 transition-all placeholder-gray-400 outline-none">
                         </div>
                     </div>
+
+                    {{-- NEW: Branch Dropdown (Only visible to HQ) --}}
+                    @if (isset($company) && $company->isHq() && isset($branches) && $branches->count() > 0)
+                        <div>
+                            <label
+                                class="block text-xs font-extrabold text-gray-500 uppercase tracking-wider mb-2">{{ __('Branch') }}</label>
+                            <select name="branch_id"
+                                class="w-full px-4 py-3 bg-gray-50 border-gray-200 text-gray-700 rounded-xl text-sm font-semibold focus:ring-4 focus:ring-brand-500/10 focus:border-brand-400 transition-all cursor-pointer outline-none">
+                                <option value="">{{ __('All Branches & HQ') }}</option>
+                                @foreach ($branches as $branch)
+                                    <option value="{{ $branch->id }}"
+                                        {{ request('branch_id') == $branch->id ? 'selected' : '' }}>
+                                        {{ $branch->company_name }}
+                                        @if ($branch->id === $company->id)
+                                            (Main HQ)
+                                        @endif
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                    @endif
 
                     {{-- Status Dropdown --}}
                     <div>
@@ -90,7 +113,7 @@
 
                 {{-- Form Actions --}}
                 <div class="mt-6 pt-6 border-t border-gray-100 flex justify-end items-center gap-4">
-                    @if (request()->anyFilled(['search', 'status', 'date_from', 'date_to']))
+                    @if (request()->anyFilled(['search', 'status', 'date_from', 'date_to', 'branch_id']))
                         <a href="{{ route('customer.orders.index') }}"
                             class="text-sm font-bold text-gray-500 hover:text-brand-600 transition-colors inline-flex items-center">
                             <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -120,6 +143,7 @@
                             <tr
                                 class="bg-gray-50/80 border-b border-gray-100 text-xs font-extrabold text-gray-500 uppercase tracking-wider">
                                 <th class="px-8 py-5">{{ __('Order Number') }}</th>
+                                <th class="px-8 py-5">{{ __('Branch / Destination') }}</th>
                                 <th class="px-8 py-5">{{ __('Date Submitted') }}</th>
                                 <th class="px-8 py-5">{{ __('Status') }}</th>
                                 <th class="px-8 py-5 text-right">{{ __('Action') }}</th>
@@ -131,6 +155,14 @@
                                     <td class="px-8 py-5">
                                         <div class="font-extrabold text-gray-900 text-base">
                                             {{ $order->order_number ?? 'ORD-' . str_pad($order->id, 5, '0', STR_PAD_LEFT) }}
+                                        </div>
+                                    </td>
+                                    <td class="px-8 py-5">
+                                        <div class="font-bold text-gray-900 text-sm">
+                                            {{ $order->company->company_name ?? __('N/A') }}
+                                        </div>
+                                        <div class="text-xs text-gray-500 font-medium">
+                                            {{ $order->company->branch_code ?? ($order->company->company_code ?? '') }}
                                         </div>
                                     </td>
                                     <td class="px-8 py-5 text-sm font-semibold text-gray-500">
@@ -195,7 +227,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="4" class="px-8 py-24 text-center">
+                                    <td colspan="5" class="px-8 py-24 text-center">
                                         <div class="flex flex-col items-center max-w-sm mx-auto">
                                             <div
                                                 class="w-24 h-24 bg-gray-50 rounded-full flex items-center justify-center mb-6 border border-gray-100 shadow-inner">
@@ -243,6 +275,9 @@
                         {{-- Keep all applied filters when changing the per page amount --}}
                         @if (request('search'))
                             <input type="hidden" name="search" value="{{ request('search') }}">
+                        @endif
+                        @if (request('branch_id'))
+                            <input type="hidden" name="branch_id" value="{{ request('branch_id') }}">
                         @endif
                         @if (request('status'))
                             <input type="hidden" name="status" value="{{ request('status') }}">
