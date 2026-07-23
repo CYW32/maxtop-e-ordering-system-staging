@@ -369,48 +369,112 @@
 
                 {{-- RIGHT COLUMN: ENTITY INFO & ACTIONS --}}
                 <div class="space-y-8">
+                    {{-- 5. CUSTOMER ENTITY CARD (HQ CREATOR VS BRANCH DESTINATION) --}}
+                    <div class="bg-white p-8 rounded-[2.5rem] border border-gray-100 shadow-sm space-y-6">
+                        <div class="flex items-center justify-between border-b border-gray-50 pb-3">
+                            <h3 class="text-[10px] font-black uppercase text-gray-400 tracking-widest">
+                                {{ __('Business Information') }}
+                            </h3>
 
-                    {{-- 5. CUSTOMER ENTITY CARD --}}
-                    <div class="bg-white p-8 rounded-[2.5rem] border border-gray-100 shadow-sm">
-                        <h3
-                            class="text-[10px] font-black uppercase text-gray-400 mb-6 tracking-widest border-b border-gray-50 pb-2">
-                            {{ __('Business Information') }}</h3>
-                        <div class="flex items-center gap-4 mb-6">
-                            <div
-                                class="w-12 h-12 bg-blue-600 rounded-2xl flex items-center justify-center text-white text-xs font-black uppercase shadow-lg shadow-blue-100">
-                                {{ is_null($order->user->company?->parent_id) ? 'HQ' : 'BR' }}
-                            </div>
-                            <div class="flex flex-col">
+                            {{-- BADGE: Clearly indicates if HQ placed an order on behalf of a branch --}}
+                            @if ($order->user && $order->user->company && $order->user->company->isHq() && !$order->company->isHq())
                                 <span
-                                    class="text-sm font-black text-gray-900 uppercase leading-tight">{{ $order->user->company->company_name ?? $order->user->name }}</span>
-                                <span class="text-[10px] font-mono text-blue-500 font-bold uppercase tracking-tighter">
-                                    {{ $order->user->company->company_code ?? ($order->user->company->branch_code ?? 'N/A') }}
+                                    class="bg-purple-50 text-purple-700 border border-purple-200 text-[9px] uppercase font-black px-3 py-1 rounded-full shadow-sm">
+                                    {{ __('HQ Order on Behalf') }}
                                 </span>
-                            </div>
-                        </div>
-                        <div class="space-y-4">
-                            <div>
+                            @elseif($order->company && $order->company->isHq())
                                 <span
-                                    class="text-[9px] font-black text-gray-400 uppercase block mb-1 tracking-tighter">{{ __('Delivery Address') }}</span>
-                                <p class="text-xs font-bold text-gray-700 leading-relaxed italic">
-                                    {{ $order->user->company->delivery_address ?? __('No address on file') }}</p>
-                            </div>
-                            <div class="grid grid-cols-2 gap-4">
-                                <div>
-                                    <span
-                                        class="text-[9px] font-black text-gray-400 uppercase block mb-1">{{ __('PIC Name') }}</span>
-                                    <p class="text-xs font-bold text-gray-700 uppercase">
-                                        {{ $order->user->company->pic_name ?? $order->user->name }}</p>
+                                    class="bg-blue-50 text-blue-700 border border-blue-200 text-[9px] uppercase font-black px-3 py-1 rounded-full shadow-sm">
+                                    {{ __('Main HQ Order') }}
+                                </span>
+                            @else
+                                <span
+                                    class="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[9px] uppercase font-black px-3 py-1 rounded-full shadow-sm">
+                                    {{ __('Direct Branch Order') }}
+                                </span>
+                            @endif
+                        </div>
+
+                        {{-- SECTION 1: ORDER CREATOR (WHO PLACED IT) --}}
+                        <div class="p-4 bg-gray-50/80 rounded-2xl border border-gray-100">
+                            <span class="text-[9px] font-black text-gray-400 uppercase block mb-2 tracking-wider">
+                                {{ __('Order Placed By (Account Creator)') }}
+                            </span>
+                            <div class="flex items-center gap-3">
+                                <div
+                                    class="w-8 h-8 rounded-xl bg-blue-600 text-white font-black text-[10px] flex items-center justify-center shadow-sm">
+                                    HQ
                                 </div>
                                 <div>
+                                    <span class="text-xs font-black text-gray-900 block leading-tight">
+                                        {{ $order->user->company->company_name ?? $order->user->name }}
+                                    </span>
+                                    <span class="text-[9px] font-bold text-gray-500">
+                                        {{ __('User:') }} {{ $order->user->name }}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        {{-- SECTION 2: DESTINATION BRANCH (WHERE IT SHIPS TO) --}}
+                        <div>
+                            <span
+                                class="text-[9px] font-black text-emerald-600 uppercase block mb-3 tracking-wider flex items-center gap-1">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                                        d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z">
+                                    </path>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                                        d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                </svg>
+                                {{ __('Delivery Destination (Target Branch)') }}
+                            </span>
+
+                            <div class="flex items-center gap-4 mb-4">
+                                <div
+                                    class="w-10 h-10 rounded-2xl bg-emerald-500 text-white font-black text-xs flex items-center justify-center shadow-sm">
+                                    BR
+                                </div>
+                                <div class="flex flex-col">
+                                    <span class="text-sm font-black text-gray-900 uppercase leading-tight">
+                                        {{ $order->company->company_name ?? __('N/A') }}
+                                    </span>
                                     <span
-                                        class="text-[9px] font-black text-gray-400 uppercase block mb-1">{{ __('PIC Contact') }}</span>
-                                    <p class="text-xs font-bold text-gray-700">
-                                        {{ $order->user->company->pic_phone ?? 'N/A' }}</p>
+                                        class="text-[10px] font-mono text-emerald-600 font-bold uppercase tracking-tighter mt-0.5">
+                                        {{ $order->company->branch_code ?? ($order->company->company_code ?? 'N/A') }}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div class="space-y-3 pt-3 border-t border-gray-100">
+                                <div>
+                                    <span
+                                        class="text-[9px] font-black text-gray-400 uppercase block mb-1 tracking-tighter">{{ __('Delivery Address') }}</span>
+                                    <p class="text-xs font-bold text-gray-700 leading-relaxed italic">
+                                        {{ $order->company->delivery_address ?? ($order->company->address ?? __('No address on file')) }}
+                                    </p>
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <span
+                                            class="text-[9px] font-black text-gray-400 uppercase block mb-1">{{ __('Target Branch PIC') }}</span>
+                                        <p class="text-xs font-bold text-gray-700 uppercase">
+                                            {{ $order->company->pic_name ?? 'N/A' }}
+                                        </p>
+                                    </div>
+                                    <div>
+                                        <span
+                                            class="text-[9px] font-black text-gray-400 uppercase block mb-1">{{ __('PIC Contact') }}</span>
+                                        <p class="text-xs font-bold text-gray-700">
+                                            {{ $order->company->pic_phone ?? ($order->company->pic_contact ?? 'N/A') }}
+                                        </p>
+                                    </div>
                                 </div>
                             </div>
                         </div>
                     </div>
+
 
                     {{-- 6. FULFILLMENT ACTIONS --}}
                     @if (!in_array($order->status, ['draft', 'received', 'cancelled']))

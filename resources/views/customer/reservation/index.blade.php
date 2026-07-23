@@ -100,14 +100,13 @@
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
                         @foreach ($branches as $branch)
                             @php
-                                // Check if this loop iteration is the HQ
                                 $isCurrentHq = $branch->id === $company->id;
+                                $isLocked = in_array($branch->id, $lockedBranchIds);
                             @endphp
 
                             <label
-                                class="flex items-center p-4 border {{ $isCurrentHq ? 'border-brand-300 bg-brand-50/40' : 'border-gray-200' }} rounded-xl hover:bg-gray-50 cursor-pointer transition-colors has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50/80 relative overflow-hidden">
+                                class="flex items-center p-4 border {{ $isCurrentHq ? 'border-brand-300 bg-brand-50/40' : 'border-gray-200' }} rounded-xl hover:bg-gray-50 cursor-pointer transition-colors relative overflow-hidden">
 
-                                {{-- 🏆 Distinct UI Difference for HQ --}}
                                 @if ($isCurrentHq)
                                     <div
                                         class="absolute top-0 right-0 bg-brand-500 text-white text-[10px] uppercase font-bold px-3 py-1 rounded-bl-lg shadow-sm">
@@ -115,17 +114,26 @@
                                     </div>
                                 @endif
 
+                                {{-- Notice: "disabled" is removed so you can test the backend error popup! --}}
                                 <input type="checkbox" name="branch_ids[]" value="{{ $branch->id }}"
                                     class="w-5 h-5 text-brand-600 border-gray-300 rounded focus:ring-brand-500">
-                                <div class="ml-3">
+
+                                <div class="ml-3 flex-1">
                                     <span
                                         class="block text-sm font-bold {{ $isCurrentHq ? 'text-brand-700' : 'text-gray-900' }}">
                                         {{ $branch->company_name }}
                                     </span>
-                                    <span
-                                        class="block text-xs {{ $isCurrentHq ? 'text-brand-500' : 'text-gray-500' }} mt-0.5">
-                                        {{ __('Code:') }} {{ $branch->branch_code ?? $branch->company_code }}
-                                    </span>
+
+                                    @if ($isLocked)
+                                        <span class="block text-xs font-bold text-red-500 mt-0.5">
+                                            {{ __('⚠️ Active Order Exists') }}
+                                        </span>
+                                    @else
+                                        <span
+                                            class="block text-xs {{ $isCurrentHq ? 'text-brand-500' : 'text-gray-500' }} mt-0.5">
+                                            {{ __('Code:') }} {{ $branch->branch_code ?? $branch->company_code }}
+                                        </span>
+                                    @endif
                                 </div>
                             </label>
                         @endforeach
