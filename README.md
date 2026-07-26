@@ -77,8 +77,6 @@ The Laravel framework is open-sourced software licensed under the [MIT license](
 
 ##
 
-## Update Details (v64$v65)(zj)
+## Update Details (v66)(zj)
 ** Solve:
-* ⁠If the current users under HQ (Main Company), can process order on multiple branchs
-* ⁠User under HQ can create new orders on multiple branch, meaning that user can create and submitted 1 order max on each branch
-* Enhanced the internal order dashboard to better understandings
+* ⁠fix the error of isHq() on null

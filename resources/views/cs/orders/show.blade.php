@@ -369,6 +369,7 @@
 
                 {{-- RIGHT COLUMN: ENTITY INFO & ACTIONS --}}
                 <div class="space-y-8">
+
                     {{-- 5. CUSTOMER ENTITY CARD (HQ CREATOR VS BRANCH DESTINATION) --}}
                     <div class="bg-white p-8 rounded-[2.5rem] border border-gray-100 shadow-sm space-y-6">
                         <div class="flex items-center justify-between border-b border-gray-50 pb-3">
@@ -376,13 +377,13 @@
                                 {{ __('Business Information') }}
                             </h3>
 
-                            {{-- BADGE: Clearly indicates if HQ placed an order on behalf of a branch --}}
-                            @if ($order->user && $order->user->company && $order->user->company->isHq() && !$order->company->isHq())
+                            {{-- SAFE BADGE: Safely checks using ?-> to prevent "Call to member function on null" errors --}}
+                            @if ($order->user?->company?->isHq() && $order->company && !$order->company->isHq())
                                 <span
                                     class="bg-purple-50 text-purple-700 border border-purple-200 text-[9px] uppercase font-black px-3 py-1 rounded-full shadow-sm">
                                     {{ __('HQ Order on Behalf') }}
                                 </span>
-                            @elseif($order->company && $order->company->isHq())
+                            @elseif($order->company?->isHq())
                                 <span
                                     class="bg-blue-50 text-blue-700 border border-blue-200 text-[9px] uppercase font-black px-3 py-1 rounded-full shadow-sm">
                                     {{ __('Main HQ Order') }}
@@ -402,15 +403,15 @@
                             </span>
                             <div class="flex items-center gap-3">
                                 <div
-                                    class="w-8 h-8 rounded-xl bg-blue-600 text-white font-black text-[10px] flex items-center justify-center shadow-sm">
-                                    HQ
+                                    class="w-8 h-8 rounded-xl {{ $order->user?->company?->isHq() ? 'bg-blue-600' : 'bg-emerald-500' }} text-white font-black text-[10px] flex items-center justify-center shadow-sm">
+                                    {{ $order->user?->company?->isHq() ? 'HQ' : 'BR' }}
                                 </div>
                                 <div>
                                     <span class="text-xs font-black text-gray-900 block leading-tight">
-                                        {{ $order->user->company->company_name ?? $order->user->name }}
+                                        {{ $order->user?->company?->company_name ?? ($order->user?->name ?? __('Unknown Creator')) }}
                                     </span>
                                     <span class="text-[9px] font-bold text-gray-500">
-                                        {{ __('User:') }} {{ $order->user->name }}
+                                        {{ __('User:') }} {{ $order->user?->name ?? 'N/A' }}
                                     </span>
                                 </div>
                             </div>
@@ -432,16 +433,16 @@
 
                             <div class="flex items-center gap-4 mb-4">
                                 <div
-                                    class="w-10 h-10 rounded-2xl bg-emerald-500 text-white font-black text-xs flex items-center justify-center shadow-sm">
-                                    BR
+                                    class="w-10 h-10 rounded-2xl {{ $order->company?->isHq() ? 'bg-blue-600' : 'bg-emerald-500' }} text-white font-black text-xs flex items-center justify-center shadow-sm">
+                                    {{ $order->company?->isHq() ? 'HQ' : 'BR' }}
                                 </div>
                                 <div class="flex flex-col">
                                     <span class="text-sm font-black text-gray-900 uppercase leading-tight">
-                                        {{ $order->company->company_name ?? __('N/A') }}
+                                        {{ $order->company?->company_name ?? __('N/A') }}
                                     </span>
                                     <span
                                         class="text-[10px] font-mono text-emerald-600 font-bold uppercase tracking-tighter mt-0.5">
-                                        {{ $order->company->branch_code ?? ($order->company->company_code ?? 'N/A') }}
+                                        {{ $order->company?->branch_code ?? ($order->company?->company_code ?? 'N/A') }}
                                     </span>
                                 </div>
                             </div>
@@ -451,7 +452,7 @@
                                     <span
                                         class="text-[9px] font-black text-gray-400 uppercase block mb-1 tracking-tighter">{{ __('Delivery Address') }}</span>
                                     <p class="text-xs font-bold text-gray-700 leading-relaxed italic">
-                                        {{ $order->company->delivery_address ?? ($order->company->address ?? __('No address on file')) }}
+                                        {{ $order->company?->delivery_address ?? ($order->company?->address ?? __('No address on file')) }}
                                     </p>
                                 </div>
 
@@ -460,14 +461,14 @@
                                         <span
                                             class="text-[9px] font-black text-gray-400 uppercase block mb-1">{{ __('Target Branch PIC') }}</span>
                                         <p class="text-xs font-bold text-gray-700 uppercase">
-                                            {{ $order->company->pic_name ?? 'N/A' }}
+                                            {{ $order->company?->pic_name ?? 'N/A' }}
                                         </p>
                                     </div>
                                     <div>
                                         <span
                                             class="text-[9px] font-black text-gray-400 uppercase block mb-1">{{ __('PIC Contact') }}</span>
                                         <p class="text-xs font-bold text-gray-700">
-                                            {{ $order->company->pic_phone ?? ($order->company->pic_contact ?? 'N/A') }}
+                                            {{ $order->company?->pic_phone ?? ($order->company?->pic_contact ?? 'N/A') }}
                                         </p>
                                     </div>
                                 </div>
