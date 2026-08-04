@@ -33,6 +33,9 @@ class Order extends Model
         'internal_notes',
         'cancellation_requested_by',
         'cancellation_request_reason',
+        'delivery_address_snapshot',
+        'pic_name_snapshot',
+        'pic_contact_snapshot',
     ];
 
     protected $searchable = [

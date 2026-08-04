@@ -19,27 +19,27 @@ class ReservationController extends Controller
         $draft = $user->currentDraft();
         $company = $user->company;
         $branches = collect();
-        $lockedBranchIds = []; // Array to hold branches/entities that already have active orders
+        $lockedBranchIds = [];
 
         if ($company && $company->isHq()) {
             $branches = collect([$company])->merge($company->branches()->where('status', 'active')->get());
 
-            // AMENDMENT 1 & 2: Only check 'pending' status AND isolate by the ordering company
-            $lockedBranchIds = \App\Models\Order::whereIn('company_id', $branches->pluck('id'))
-                ->where('status', 'pending')
+            // STRICT FIX: Added 'orders.' and 'users.' prefixes to prevent ambiguity
+            $lockedBranchIds = \App\Models\Order::whereIn('orders.company_id', $branches->pluck('id'))
+                ->where('orders.status', 'pending')
                 ->whereHas('user', function ($q) use ($company) {
-                    $q->where('company_id', $company->id);
+                    $q->where('users.company_id', $company->id);
                 })
-                ->pluck('company_id')
+                ->pluck('orders.company_id')
                 ->toArray();
         } else {
-            // SUB-BRANCH FIX
             $branchId = $company->id ?? $user->company_id;
             if ($branchId) {
-                $hasPending = \App\Models\Order::where('company_id', $branchId)
-                    ->where('status', 'pending')
+                // STRICT FIX: Added 'orders.' and 'users.' prefixes
+                $hasPending = \App\Models\Order::where('orders.company_id', $branchId)
+                    ->where('orders.status', 'pending')
                     ->whereHas('user', function ($q) use ($branchId) {
-                        $q->where('company_id', $branchId);
+                        $q->where('users.company_id', $branchId);
                     })
                     ->exists();
 
@@ -56,7 +56,6 @@ class ReservationController extends Controller
                 ->get()
             : collect();
 
-        // Pass $lockedBranchIds to the view
         return view('customer.reservation.index', compact('draft', 'items', 'company', 'branches', 'lockedBranchIds'));
     }
 
@@ -69,18 +68,13 @@ class ReservationController extends Controller
         $draft = $user->currentDraft();
         $company = $user->company;
 
-        // Validate draft is not empty
         if (!$draft || $draft->items()->count() === 0) {
             return redirect()->back()->with('error', 'Your reservation is empty.');
         }
 
-        // ====================================================================
-        // BRANCH SELECTION LOGIC
-        // ====================================================================
         $selectedBranches = [];
 
         if ($company && $company->isHq()) {
-            // HQ can select multiple allowed branches
             $request->validate(
                 [
                     'branch_ids' => 'required|array|min:1',
@@ -92,7 +86,6 @@ class ReservationController extends Controller
             );
             $selectedBranches = $request->input('branch_ids');
 
-            // Security check: Ensure HQ only selects their own branches or themselves
             $allowedIds = collect([$company->id])
                 ->merge($company->branches()->pluck('id'))
                 ->toArray();
@@ -103,13 +96,9 @@ class ReservationController extends Controller
                 }
             }
         } else {
-            // SUB-BRANCH USER RULE: Forcefully restricted ONLY to their own company ID
             $selectedBranches = [$company->id ?? $user->company_id];
         }
 
-        // ====================================================================
-        // DUPLICATE ORDER DETECTION (BLOCKER)
-        // ====================================================================
         $failedBranches = [];
         $orderingCompanyId = $company->id ?? $user->company_id;
 
@@ -118,11 +107,11 @@ class ReservationController extends Controller
                 continue;
             }
 
-            // AMENDMENT 1 & 2: Only block if 'pending' AND if ordered by the same entity level (HQ vs Branch)
-            $existingOrder = \App\Models\Order::where('company_id', $branchId)
-                ->where('status', 'pending')
+            // STRICT FIX: Added 'orders.' and 'users.' prefixes
+            $existingOrder = \App\Models\Order::where('orders.company_id', $branchId)
+                ->where('orders.status', 'pending')
                 ->whereHas('user', function ($q) use ($orderingCompanyId) {
-                    $q->where('company_id', $orderingCompanyId);
+                    $q->where('users.company_id', $orderingCompanyId);
                 })
                 ->exists();
 
@@ -132,45 +121,50 @@ class ReservationController extends Controller
             }
         }
 
-        // Reject submission completely if ANY selected branch already has an active pending order from this entity
         if (count($failedBranches) > 0) {
             return redirect()
                 ->back()
                 ->with('error', 'A pending order already exists for: ' . implode(', ', $failedBranches) . '. Please wait for it to be Approved before placing a new one.');
         }
 
-        // ====================================================================
-        // ROUTING AND CREATION LOGIC
-        // ====================================================================
-
-        // If the customer has an assigned CS, set them as the handler. Otherwise, null (goes to queue).
         $assignedHandler = $user->assigned_cs_id ? $user->assigned_cs_id : null;
         $orderNumbers = [];
-
         $isFirst = true;
 
         foreach ($selectedBranches as $branchId) {
             $orderNumber = 'ORD-' . strtoupper(uniqid());
             $orderNumbers[] = $orderNumber;
 
+            // SNAPSHOT LOGIC: Capture branch details at the exact moment of submission
+            $branch = \App\Models\Company::find($branchId);
+            $snapshotAddress = $branch->delivery_address ?? $branch->address;
+            $snapshotPicName = $branch->pic_name;
+            $snapshotPicContact = $branch->pic_phone ?? $branch->pic_contact;
+
             if ($isFirst) {
-                // Update the original draft cart for the first selected branch
                 $draft->update([
                     'company_id' => $branchId,
                     'status' => 'pending',
                     'handler_id' => $assignedHandler,
                     'order_number' => $orderNumber,
                     'created_at' => now(),
+                    // Save snapshots
+                    'delivery_address_snapshot' => $snapshotAddress,
+                    'pic_name_snapshot' => $snapshotPicName,
+                    'pic_contact_snapshot' => $snapshotPicContact,
                 ]);
 
                 activity('order')->performedOn($draft)->causedBy($user)->log('Customer submitted reservation for review');
                 $isFirst = false;
             } else {
-                // Replicate (clone) the draft and items for additional selected branches
                 $newOrder = $draft->replicate();
                 $newOrder->company_id = $branchId;
                 $newOrder->order_number = $orderNumber;
                 $newOrder->created_at = now();
+                // Save snapshots for cloned orders
+                $newOrder->delivery_address_snapshot = $snapshotAddress;
+                $newOrder->pic_name_snapshot = $snapshotPicName;
+                $newOrder->pic_contact_snapshot = $snapshotPicContact;
                 $newOrder->save();
 
                 foreach ($draft->items as $item) {

@@ -77,7 +77,7 @@ The Laravel framework is open-sourced software licensed under the [MIT license](
 
 ##
 
-## Update Details (v66)(zj)
+## Update Details (v67)(zj)
 ** Solve:
-* ⁠fix the error of isHq() on null
-* After approved client can continue order and no conflict between HQ and clients
+* Done update the latest Stock Order Format 
+* Resolve the previous error that pdf order capture latest delivery address

@@ -452,7 +452,8 @@
                                     <span
                                         class="text-[9px] font-black text-gray-400 uppercase block mb-1 tracking-tighter">{{ __('Delivery Address') }}</span>
                                     <p class="text-xs font-bold text-gray-700 leading-relaxed italic">
-                                        {{ $order->company?->delivery_address ?? ($order->company?->address ?? __('No address on file')) }}
+                                        {{-- 📌 SNAPSHOT ADDED HERE --}}
+                                        {{ $order->delivery_address_snapshot ?? ($order->company?->delivery_address ?? ($order->company?->address ?? __('No address on file'))) }}
                                     </p>
                                 </div>
 
@@ -461,14 +462,16 @@
                                         <span
                                             class="text-[9px] font-black text-gray-400 uppercase block mb-1">{{ __('Target Branch PIC') }}</span>
                                         <p class="text-xs font-bold text-gray-700 uppercase">
-                                            {{ $order->company?->pic_name ?? 'N/A' }}
+                                            {{-- 📌 SNAPSHOT ADDED HERE --}}
+                                            {{ $order->pic_name_snapshot ?? ($order->company?->pic_name ?? 'N/A') }}
                                         </p>
                                     </div>
                                     <div>
                                         <span
                                             class="text-[9px] font-black text-gray-400 uppercase block mb-1">{{ __('PIC Contact') }}</span>
                                         <p class="text-xs font-bold text-gray-700">
-                                            {{ $order->company?->pic_phone ?? ($order->company?->pic_contact ?? 'N/A') }}
+                                            {{-- 📌 SNAPSHOT ADDED HERE --}}
+                                            {{ $order->pic_contact_snapshot ?? ($order->company?->pic_phone ?? ($order->company?->pic_contact ?? 'N/A')) }}
                                         </p>
                                     </div>
                                 </div>

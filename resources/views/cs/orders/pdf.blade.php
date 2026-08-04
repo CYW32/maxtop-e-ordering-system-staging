@@ -150,19 +150,27 @@
     <table class="info-section">
         <tr>
             <td class="customer-box">
-                <strong>{{ $order->user->company->company_name ?? $order->user->name }}</strong><br>
+                {{-- 1. DESTINATION COMPANY (Made Bigger) --}}
+                <span style="font-size: 14px; font-weight: bold; text-transform: uppercase;">
+                    {{ $order->company->company_name ?? ($order->user->company->company_name ?? $order->user->name) }}
+                </span><br><br>
 
-                @if ($order->user->company)
-                    {{ $order->user->company->delivery_address ?? 'Address not provided' }}<br>
-                    {{ $order->user->company->postal_code ?? '' }} {{ $order->user->company->city ?? '' }}<br>
-                    {{ $order->user->company->state ?? '' }}
-                @else
-                    Address not provided
-                @endif
+                {{-- 3. DELIVERY ADDRESS WITH PREFIX AND SNAPSHOT --}}
+                <strong>DELIVERY TO :</strong><br><br>
+                {{-- Using nl2br to ensure multi-line addresses display correctly --}}
+                {!! nl2br(
+                    e(
+                        $order->delivery_address_snapshot ??
+                            ($order->company->delivery_address ?? ($order->company->address ?? 'Address not provided')),
+                    ),
+                ) !!}
                 <br><br>
 
-                <strong>Attn:</strong> {{ $order->user->name }}<br>
-                <strong>Tel:</strong> {{ $order->user->company->pic_phone ?? 'N/A' }}
+                {{-- 4. PIC INFO WITH SNAPSHOTS --}}
+                <strong>ATTN:</strong>
+                {{ $order->pic_name_snapshot ?? ($order->company->pic_name ?? $order->user->name) }}<br>
+                <strong>TEL:</strong>
+                {{ $order->pic_contact_snapshot ?? ($order->company->pic_phone ?? ($order->company->pic_contact ?? 'N/A')) }}
             </td>
             <td class="meta-box">
                 <table class="meta-table">
