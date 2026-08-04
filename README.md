@@ -77,7 +77,7 @@ The Laravel framework is open-sourced software licensed under the [MIT license](
 
 ##
 
-## Update Details (v67)(zj)
+## Update Details (v68)(zj)
 ** Solve:
-* Done update the latest Stock Order Format 
-* Resolve the previous error that pdf order capture latest delivery address
+* Add the filter on order dashboard
+* Add the new filters for HQ to look the specify users

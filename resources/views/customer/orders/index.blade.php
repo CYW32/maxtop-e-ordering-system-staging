@@ -22,18 +22,48 @@
     </x-slot>
 
     <div class="py-12 bg-gray-50/50 min-h-screen">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-10">
+        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
 
-            {{-- 🎛️ PREMIUM FILTER TOOLBAR --}}
-            <form method="GET" action="{{ route('customer.orders.index') }}"
-                class="bg-white p-6 sm:p-8 rounded-3xl border border-gray-100 shadow-sm transition-all hover:shadow-md">
+            {{-- 🎛️ FILTER DROPDOWN TOGGLE & FORM --}}
+            @php
+                // Check if any filters are currently active to decide if the dropdown should be open by default
+                $hasFilters = request()->anyFilled([
+                    'search',
+                    'status',
+                    'date_from',
+                    'date_to',
+                    'branch_id',
+                    'user_id',
+                ]);
+            @endphp
+
+            <div class="flex justify-end">
+                <button type="button" onclick="toggleFilterDropdown()"
+                    class="inline-flex items-center gap-2 px-5 py-2.5 bg-white border border-gray-200 text-gray-700 rounded-xl font-bold text-sm hover:bg-gray-50 transition-all shadow-sm focus:ring-4 focus:ring-gray-100 outline-none">
+                    <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                            d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z">
+                        </path>
+                    </svg>
+                    <span id="filter-toggle-text">{{ $hasFilters ? __('Hide Filters') : __('Show Filters') }}</span>
+                    <svg id="filter-toggle-icon"
+                        class="w-4 h-4 text-gray-400 transform transition-transform duration-300 {{ $hasFilters ? 'rotate-180' : '' }}"
+                        fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7">
+                        </path>
+                    </svg>
+                </button>
+            </div>
+
+            <form method="GET" action="{{ route('customer.orders.index') }}" id="filter-form-container"
+                class="bg-white p-6 sm:p-8 rounded-3xl border border-gray-100 shadow-sm transition-all duration-300 origin-top {{ $hasFilters ? 'block opacity-100 scale-y-100 mb-10' : 'hidden opacity-0 scale-y-0 h-0 overflow-hidden mb-0' }}">
 
                 {{-- Preserve per_page selection when applying other filters --}}
                 <input type="hidden" name="per_page" value="{{ request('per_page', 10) }}">
 
-                {{-- Grid adjusts to 5 columns if HQ, otherwise stays 4 --}}
+                {{-- Grid adjusts to 6 columns if HQ, otherwise stays 4 --}}
                 <div
-                    class="grid grid-cols-1 md:grid-cols-{{ isset($company) && $company->isHq() && isset($branches) && $branches->count() > 0 ? '5' : '4' }} gap-6">
+                    class="grid grid-cols-1 md:grid-cols-{{ isset($company) && $company->isHq() && isset($branches) && $branches->count() > 0 ? '6' : '4' }} gap-6">
 
                     {{-- Search Input --}}
                     <div>
@@ -53,7 +83,7 @@
                         </div>
                     </div>
 
-                    {{-- NEW: Branch Dropdown (Only visible to HQ) --}}
+                    {{-- Branch Dropdown (Only visible to HQ) --}}
                     @if (isset($company) && $company->isHq() && isset($branches) && $branches->count() > 0)
                         <div>
                             <label
@@ -68,6 +98,22 @@
                                         @if ($branch->id === $company->id)
                                             (Main HQ)
                                         @endif
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        {{-- User Dropdown (Only visible to HQ) --}}
+                        <div>
+                            <label
+                                class="block text-xs font-extrabold text-gray-500 uppercase tracking-wider mb-2">{{ __('User') }}</label>
+                            <select name="user_id"
+                                class="w-full px-4 py-3 bg-gray-50 border-gray-200 text-gray-700 rounded-xl text-sm font-semibold focus:ring-4 focus:ring-brand-500/10 focus:border-brand-400 transition-all cursor-pointer outline-none">
+                                <option value="">{{ __('All Users') }}</option>
+                                @foreach ($users as $u)
+                                    <option value="{{ $u->id }}"
+                                        {{ request('user_id') == $u->id ? 'selected' : '' }}>
+                                        {{ $u->name }}
                                     </option>
                                 @endforeach
                             </select>
@@ -113,7 +159,7 @@
 
                 {{-- Form Actions --}}
                 <div class="mt-6 pt-6 border-t border-gray-100 flex justify-end items-center gap-4">
-                    @if (request()->anyFilled(['search', 'status', 'date_from', 'date_to', 'branch_id']))
+                    @if ($hasFilters)
                         <a href="{{ route('customer.orders.index') }}"
                             class="text-sm font-bold text-gray-500 hover:text-brand-600 transition-colors inline-flex items-center">
                             <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -279,6 +325,9 @@
                         @if (request('branch_id'))
                             <input type="hidden" name="branch_id" value="{{ request('branch_id') }}">
                         @endif
+                        @if (request('user_id'))
+                            <input type="hidden" name="user_id" value="{{ request('user_id') }}">
+                        @endif
                         @if (request('status'))
                             <input type="hidden" name="status" value="{{ request('status') }}">
                         @endif
@@ -313,4 +362,27 @@
 
         </div>
     </div>
+
+    {{-- Javascript to handle Filter Toggle dropdown --}}
+    <script>
+        function toggleFilterDropdown() {
+            const container = document.getElementById('filter-form-container');
+            const text = document.getElementById('filter-toggle-text');
+            const icon = document.getElementById('filter-toggle-icon');
+
+            if (container.classList.contains('hidden')) {
+                // Show filters
+                container.classList.remove('hidden', 'opacity-0', 'scale-y-0', 'h-0', 'overflow-hidden', 'mb-0');
+                container.classList.add('block', 'opacity-100', 'scale-y-100', 'mb-10');
+                text.innerText = '{{ __('Hide Filters') }}';
+                icon.classList.add('rotate-180');
+            } else {
+                // Hide filters
+                container.classList.remove('block', 'opacity-100', 'scale-y-100', 'mb-10');
+                container.classList.add('hidden', 'opacity-0', 'scale-y-0', 'h-0', 'overflow-hidden', 'mb-0');
+                text.innerText = '{{ __('Show Filters') }}';
+                icon.classList.remove('rotate-180');
+            }
+        }
+    </script>
 </x-app-layout>

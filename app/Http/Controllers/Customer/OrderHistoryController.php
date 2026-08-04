@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Customer;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Models\User;
 use Illuminate\Http\Request;
 
 class OrderHistoryController extends Controller
@@ -13,6 +14,7 @@ class OrderHistoryController extends Controller
         $user = auth()->user();
         $company = $user->company;
         $branches = collect();
+        $users = collect(); // NEW: Collection to hold sub-users for the filter
 
         // 1. Base Query: Exclude drafts and eager load company relationship
         $query = Order::with('company')->where('status', '!=', 'draft');
@@ -21,6 +23,9 @@ class OrderHistoryController extends Controller
         if ($company && $company->isHq()) {
             $branches = collect([$company])->merge($company->branches()->where('status', 'active')->get());
             $branchIds = $branches->pluck('id')->toArray();
+
+            // NEW: Fetch all users under this HQ cluster for the filter dropdown
+            $users = User::whereIn('company_id', $branchIds)->orderBy('name')->get();
 
             $query->where(function ($q) use ($branchIds, $user) {
                 $q->whereIn('company_id', $branchIds)->orWhere('user_id', $user->id);
@@ -31,13 +36,40 @@ class OrderHistoryController extends Controller
             });
         }
 
+        // --- APPLY FILTERS ---
+
+        if ($request->filled('search')) {
+            $term = $request->search;
+            $query->where(function ($q) use ($term) {
+                $q->where('order_number', 'like', "%{$term}%")
+                  ->orWhereHas('user', fn($u) => $u->where('name', 'like', "%{$term}%"));
+            });
+        }
+
         if ($request->filled('branch_id')) {
             $query->where('company_id', $request->branch_id);
         }
 
+        // NEW: Apply User Filter
+        if ($request->filled('user_id')) {
+            $query->where('user_id', $request->user_id);
+        }
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+
+        // Added functionality for your Date filters
+        if ($request->filled('date_from')) {
+            $query->whereDate('created_at', '>=', $request->date_from);
+        }
+        if ($request->filled('date_to')) {
+            $query->whereDate('created_at', '<=', $request->date_to);
+        }
+
         $orders = $query->latest()->paginate(10)->withQueryString();
 
-        return view('customer.orders.index', compact('orders', 'branches', 'company'));
+        return view('customer.orders.index', compact('orders', 'branches', 'company', 'users'));
     }
 
     public function show(Order $order)
