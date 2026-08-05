@@ -221,12 +221,33 @@
                                     </td>
                                     <td class="px-8 py-5 text-center">
                                         <div class="flex items-center justify-center">
+                                            {{-- ✅ REFACTORED ALPINE LOGIC & PREVENT FORM SUBMIT --}}
                                             <form action="{{ route('reservation.update', $orderItem->id) }}"
-                                                method="POST" class="m-0" x-data="{
+                                                method="POST" class="m-0" @submit.prevent="updateQty(true)"
+                                                x-data="{
                                                     qty: {{ $orderItem->quantity }},
                                                     oldQty: {{ $orderItem->quantity }},
+                                                    updateQty(force = false) {
+                                                        let val = Math.max(1, parseInt(this.qty) || 1);
+                                                        if (val !== this.oldQty || force) {
+                                                            globalTotal = globalTotal - this.oldQty + val;
+                                                            this.qty = val;
+                                                            this.oldQty = val;
+                                                            this.save();
+                                                        }
+                                                    },
                                                     save() {
-                                                        fetch($el.action, { method: 'POST', body: new FormData($el) });
+                                                        let formData = new FormData($el);
+                                                        // Crucial Fix: Explicitly inject the newest Alpine state into the payload 
+                                                        // to bypass Alpine's DOM update delay
+                                                        formData.set('quantity', this.qty);
+                                                
+                                                        // Use sendBeacon for immediate network exit safety
+                                                        if (navigator.sendBeacon) {
+                                                            navigator.sendBeacon($el.action, formData);
+                                                        } else {
+                                                            fetch($el.action, { method: 'POST', body: formData });
+                                                        }
                                                     }
                                                 }">
                                                 @csrf
@@ -235,17 +256,13 @@
                                                     class="relative flex items-center border border-gray-200 rounded-lg bg-white shadow-sm w-20 h-10 shrink-0 overflow-hidden focus-within:border-brand-400 focus-within:ring-1 focus-within:ring-brand-500">
                                                     <input name="quantity" type="number" min="1"
                                                         max="999" x-model="qty"
-                                                        @change="
-                                                            let val = Math.max(1, parseInt(qty) || 1);
-                                                            globalTotal = globalTotal - oldQty + val;
-                                                            qty = val; oldQty = val;
-                                                            save();
-                                                        "
+                                                        @input.debounce.400ms="updateQty()" @change="updateQty()"
+                                                        @blur="updateQty()"
                                                         class="w-full h-full border-none pl-1 pr-7 text-center text-sm font-black text-gray-800 bg-white [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none focus:ring-0" />
                                                     <div
                                                         class="absolute right-0 top-0 bottom-0 w-7 flex flex-col border-l border-gray-100 bg-gray-50">
                                                         <button type="button"
-                                                            @click="if(qty < 999) { qty++; globalTotal++; oldQty = qty; save(); }"
+                                                            @click="if(qty < 999) { qty++; updateQty(); }"
                                                             class="flex-1 flex justify-center items-center text-gray-400 hover:text-brand-600 hover:bg-brand-50 border-b border-gray-100 transition-colors group outline-none">
                                                             <svg class="w-3 h-3 transform group-active:scale-90 transition-transform"
                                                                 fill="none" stroke="currentColor"
@@ -255,7 +272,7 @@
                                                             </svg>
                                                         </button>
                                                         <button type="button"
-                                                            @click="if(qty > 1) { qty--; globalTotal--; oldQty = qty; save(); }"
+                                                            @click="if(qty > 1) { qty--; updateQty(); }"
                                                             class="flex-1 flex justify-center items-center text-gray-400 hover:text-brand-600 hover:bg-brand-50 transition-colors group outline-none">
                                                             <svg class="w-3 h-3 transform group-active:scale-90 transition-transform"
                                                                 fill="none" stroke="currentColor"

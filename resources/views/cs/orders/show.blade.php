@@ -479,6 +479,36 @@
                         </div>
                     </div>
 
+                    {{-- 5.5. NEW: DOCUMENTS & EXPORTS CARD --}}
+                    @if (in_array($order->status, ['approved', 'in_transit', 'completed', 'received']))
+                        <div class="bg-white p-8 rounded-[2.5rem] border border-gray-100 shadow-sm space-y-4">
+                            <h3
+                                class="text-[10px] font-black uppercase text-gray-400 tracking-widest border-b border-gray-50 pb-2">
+                                {{ __('Official Documents') }}
+                            </h3>
+                            <div class="flex gap-3">
+                                <a href="{{ route('office.orders.pdf', $order) }}" target="_blank"
+                                    class="flex-1 flex items-center justify-center gap-2 bg-red-50 text-red-700 hover:bg-red-100 py-3 rounded-2xl text-[10px] font-black uppercase transition-colors border border-red-200">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none"
+                                        viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                                            d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                                    </svg>
+                                    {{ __('View PDF') }}
+                                </a>
+                                <a href="{{ route('office.orders.stock-order', $order) }}"
+                                    class="flex-1 flex items-center justify-center gap-2 bg-purple-50 text-purple-700 hover:bg-purple-100 py-3 rounded-2xl text-[10px] font-black uppercase transition-colors border border-purple-200">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none"
+                                        viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                                            d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                    </svg>
+                                    {{ __('Download') }}
+                                </a>
+                            </div>
+                        </div>
+                    @endif
+
 
                     {{-- 6. FULFILLMENT ACTIONS --}}
                     @if (!in_array($order->status, ['draft', 'received', 'cancelled']))

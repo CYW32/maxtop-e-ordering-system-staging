@@ -79,7 +79,8 @@
 
                                                     {{-- 原有逻辑：已经接手并且进行中的订单 --}}
                                                 @else
-                                                    @if (in_array($order->status, ['approved', 'in_transit', 'completed']))
+                                                    {{-- ✅ ADDED 'received' TO THIS ARRAY BELOW --}}
+                                                    @if (in_array($order->status, ['approved', 'in_transit', 'completed', 'received']))
                                                         {{-- 1. View Button (Opens in new tab to view only) --}}
                                                         <a href="{{ route('office.orders.pdf', $order) }}"
                                                             target="_blank"
