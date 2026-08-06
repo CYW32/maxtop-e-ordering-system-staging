@@ -77,8 +77,9 @@ The Laravel framework is open-sourced software licensed under the [MIT license](
 
 ##
 
-## Update Details (v69)(zj)
+## Update Details (v70)(zj)
 ** Solve:
-* Done added the view and download pdf button while preview each of approved or received order
-* Fix reviewed order issues, that able to download and review the order
-* Fixed the issues regarding latest amendment quantity on client order not able autosave.
+* Addded the expected delivery date fill in on client > reservation draft
+* Added the expected delivery date info while looking each order info
+* Internal Staff Order Dashboard be enhanced
+* Team Staff Order Dashboard be enhanced

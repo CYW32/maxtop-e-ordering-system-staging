@@ -36,6 +36,7 @@ class Order extends Model
         'delivery_address_snapshot',
         'pic_name_snapshot',
         'pic_contact_snapshot',
+        'expected_delivery_date',
     ];
 
     protected $searchable = [

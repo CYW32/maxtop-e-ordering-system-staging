@@ -74,16 +74,23 @@ class ReservationController extends Controller
 
         $selectedBranches = [];
 
+        // 🚀 NEW: Base validation for all users (HQ and Branches)
+        $rules = [
+            'expected_delivery_date' => 'required|date|after_or_equal:today',
+        ];
+        $messages = [
+            'expected_delivery_date.required' => 'Please select an expected delivery date before submitting.',
+            'expected_delivery_date.after_or_equal' => 'The expected delivery date cannot be in the past.',
+        ];
+
         if ($company && $company->isHq()) {
-            $request->validate(
-                [
-                    'branch_ids' => 'required|array|min:1',
-                    'branch_ids.*' => 'exists:companys,id',
-                ],
-                [
-                    'branch_ids.required' => 'Please select at least one branch to submit this order.',
-                ],
-            );
+            // Append HQ specific rules
+            $rules['branch_ids'] = 'required|array|min:1';
+            $rules['branch_ids.*'] = 'exists:companys,id';
+            $messages['branch_ids.required'] = 'Please select at least one branch to submit this order.';
+            
+            $request->validate($rules, $messages);
+            
             $selectedBranches = $request->input('branch_ids');
 
             $allowedIds = collect([$company->id])
@@ -96,6 +103,8 @@ class ReservationController extends Controller
                 }
             }
         } else {
+            // Validate just the delivery date for non-HQ users
+            $request->validate($rules, $messages);
             $selectedBranches = [$company->id ?? $user->company_id];
         }
 
@@ -152,6 +161,8 @@ class ReservationController extends Controller
                     'delivery_address_snapshot' => $snapshotAddress,
                     'pic_name_snapshot' => $snapshotPicName,
                     'pic_contact_snapshot' => $snapshotPicContact,
+                    // 🚀 NEW: Save Expected Delivery Date
+                    'expected_delivery_date' => $request->expected_delivery_date,
                 ]);
 
                 activity('order')->performedOn($draft)->causedBy($user)->log('Customer submitted reservation for review');
@@ -165,6 +176,8 @@ class ReservationController extends Controller
                 $newOrder->delivery_address_snapshot = $snapshotAddress;
                 $newOrder->pic_name_snapshot = $snapshotPicName;
                 $newOrder->pic_contact_snapshot = $snapshotPicContact;
+                // 🚀 NEW: Save Expected Delivery Date
+                $newOrder->expected_delivery_date = $request->expected_delivery_date;
                 $newOrder->save();
 
                 foreach ($draft->items as $item) {

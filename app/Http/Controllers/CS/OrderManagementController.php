@@ -50,6 +50,22 @@ class OrderManagementController extends Controller
             });
         }
 
+        // 🚀 NEW: Expected Delivery Date Filters
+        if ($request->filled('expected_start')) {
+            $query->whereDate('expected_delivery_date', '>=', $request->expected_start);
+        }
+        if ($request->filled('expected_end')) {
+            $query->whereDate('expected_delivery_date', '<=', $request->expected_end);
+        }
+
+        // Existing Created At Filters (Assuming standard start_date / end_date)
+        if ($request->filled('start_date')) {
+            $query->whereDate('created_at', '>=', $request->start_date);
+        }
+        if ($request->filled('end_date')) {
+            $query->whereDate('created_at', '<=', $request->end_date);
+        }
+
         $myOrders = $query->latest()->paginate(15)->withQueryString();
 
         return view('cs.orders.index', compact('myOrders', 'status'));
@@ -64,6 +80,13 @@ class OrderManagementController extends Controller
             $query->where(function ($q) use ($term) {
                 $q->search($term)->orWhereHas('user', fn($u) => $u->where('name', 'like', "%{$term}%"));
             });
+        }
+
+        if ($request->filled('expected_start')) {
+            $query->whereDate('expected_delivery_date', '>=', $request->expected_start);
+        }
+        if ($request->filled('expected_end')) {
+            $query->whereDate('expected_delivery_date', '<=', $request->expected_end);
         }
 
         $unassigned = $query->latest()->paginate(15)->withQueryString();
@@ -354,6 +377,13 @@ class OrderManagementController extends Controller
             $query->where('status', $request->status);
         }
 
+        if ($request->filled('expected_start')) {
+            $query->whereDate('expected_delivery_date', '>=', $request->expected_start);
+        }
+        if ($request->filled('expected_end')) {
+            $query->whereDate('expected_delivery_date', '<=', $request->expected_end);
+        }
+
         $history = $query->latest()->paginate(15)->withQueryString();
 
         return view('cs.orders.history', compact('history', 'status'));
@@ -391,6 +421,22 @@ class OrderManagementController extends Controller
 
         if ($request->filled('status') && in_array($request->status, $status)) {
             $query->where('status', $request->status);
+        }
+
+        // 🚀 NEW: Expected Delivery Date Filters for Master View
+        if ($request->filled('expected_start')) {
+            $query->whereDate('expected_delivery_date', '>=', $request->expected_start);
+        }
+        if ($request->filled('expected_end')) {
+            $query->whereDate('expected_delivery_date', '<=', $request->expected_end);
+        }
+
+        // Existing Created At Filters
+        if ($request->filled('start_date')) {
+            $query->whereDate('created_at', '>=', $request->start_date);
+        }
+        if ($request->filled('end_date')) {
+            $query->whereDate('created_at', '<=', $request->end_date);
         }
 
         $allOrders = $query->latest()->paginate(15)->withQueryString();

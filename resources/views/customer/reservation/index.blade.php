@@ -103,14 +103,30 @@
                 </div>
             </div>
 
-            {{-- HQ BRANCH SELECTION FORM (Master Form) --}}
-            @if (isset($company) && $company->isHq() && isset($branches) && $branches->count() > 0)
-                <form id="master-submit-form" action="{{ route('reservation.submit') }}" method="POST"
-                    class="bg-white rounded-2xl shadow-sm border border-brand-100 overflow-hidden p-6 mb-6">
-                    @csrf
+            {{-- ORDER PREFERENCES & HQ BRANCH SELECTION (Master Form) --}}
+            <form id="master-submit-form" action="{{ route('reservation.submit') }}" method="POST"
+                class="bg-white rounded-2xl shadow-sm border border-brand-100 overflow-hidden p-6 mb-6">
+                @csrf
+
+                {{-- EXPECTED DELIVERY DATE (Required) --}}
+                <div
+                    class="{{ isset($company) && $company->isHq() && isset($branches) && $branches->count() > 0 ? 'mb-6' : '' }}">
+                    <h3 class="text-base font-bold text-gray-900 tracking-tight mb-2">
+                        {{ __('Expected Delivery Date') }} <span class="text-red-500 text-sm">*</span>
+                    </h3>
+                    <input type="date" name="expected_delivery_date" min="{{ date('Y-m-d') }}" required
+                        class="w-full md:w-1/3 px-4 py-3 bg-gray-50 border-gray-200 text-gray-700 rounded-xl text-sm font-semibold focus:ring-4 focus:ring-brand-500/10 focus:border-brand-400 transition-all outline-none">
+                    <p class="text-xs text-gray-500 mt-2">
+                        {{ __('Please select your expected delivery date before confirming your order. Subject to approval and stock availability.') }}
+                    </p>
+                </div>
+
+                {{-- HQ BRANCH SELECTION --}}
+                @if (isset($company) && $company->isHq() && isset($branches) && $branches->count() > 0)
+                    <hr class="border-gray-100 mb-6">
                     <div class="mb-4 flex items-center justify-between">
                         <div>
-                            <h3 class="text-lg font-bold text-gray-900 tracking-tight">
+                            <h3 class="text-base font-bold text-gray-900 tracking-tight">
                                 {{ __('Select Branches for this Order') }}
                             </h3>
                             <p class="text-sm text-gray-500 mt-1">
@@ -129,7 +145,6 @@
                             <label
                                 class="flex items-center p-4 border {{ $isLocked ? 'border-gray-200 bg-gray-50 opacity-60 cursor-not-allowed' : ($isCurrentHq ? 'border-brand-300 bg-brand-50/40 cursor-pointer hover:bg-gray-50 has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50/80' : 'border-gray-200 cursor-pointer hover:bg-gray-50 has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50/80') }} rounded-xl transition-colors relative overflow-hidden">
 
-                                {{-- Distinct UI Difference for HQ --}}
                                 @if ($isCurrentHq)
                                     <div
                                         class="absolute top-0 right-0 bg-brand-500 text-white text-[10px] uppercase font-bold px-3 py-1 rounded-bl-lg shadow-sm">
@@ -162,19 +177,13 @@
                             </label>
                         @endforeach
                     </div>
-
                     @error('branch_ids')
                         <div class="mt-4 p-3 bg-red-50 text-red-600 text-sm font-semibold rounded-lg border border-red-100">
                             {{ $message }}
                         </div>
                     @enderror
-                </form>
-            @else
-                {{-- Hidden form for Normal/Branch users so the submit buttons still work correctly --}}
-                <form id="master-submit-form" action="{{ route('reservation.submit') }}" method="POST" class="hidden">
-                    @csrf
-                </form>
-            @endif
+                @endif
+            </form>
 
             {{-- TABLE SECTION --}}
             <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">

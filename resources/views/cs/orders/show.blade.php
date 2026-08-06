@@ -12,12 +12,33 @@
                         class="text-blue-600">{{ $order->order_number ?? __('DRAFT') }}</span>
                 </h2>
 
-                <div class="flex items-center gap-2 mt-2">
-                    <span
-                        class="text-[10px] font-black text-gray-400 uppercase tracking-tighter">{{ __('Place Order Date') }}:</span>
-                    <span class="text-[10px] font-bold text-gray-700 uppercase italic">
-                        {{ $placeOrderDate ? $placeOrderDate->format('d M Y | H:i') : __('Not Submitted') }}
-                    </span>
+                <div class="flex flex-wrap items-center gap-4 mt-2">
+                    <div class="flex items-center gap-1.5">
+                        <span
+                            class="text-[10px] font-black text-gray-400 uppercase tracking-tighter">{{ __('Place Order Date') }}:</span>
+                        <span class="text-[10px] font-bold text-gray-700 uppercase italic">
+                            {{ $placeOrderDate ? $placeOrderDate->format('d M Y | H:i') : __('Not Submitted') }}
+                        </span>
+                    </div>
+
+                    {{-- EXPECTED DELIVERY DATE INFO --}}
+                    @if ($order->expected_delivery_date)
+                        <div class="flex items-center gap-1.5 pl-4 border-l border-gray-200">
+                            <span
+                                class="text-[10px] font-black text-blue-500 uppercase tracking-tighter flex items-center gap-1">
+                                <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                                        d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z">
+                                    </path>
+                                </svg>
+                                {{ __('Expected Delivery') }}:
+                            </span>
+                            <span
+                                class="text-[11px] font-black text-blue-700 uppercase bg-blue-50 px-2 py-0.5 rounded border border-blue-100">
+                                {{ \Carbon\Carbon::parse($order->expected_delivery_date)->format('d M Y') }}
+                            </span>
+                        </div>
+                    @endif
                 </div>
 
                 <div class="mt-3 flex items-center gap-2">
@@ -377,7 +398,6 @@
                                 {{ __('Business Information') }}
                             </h3>
 
-                            {{-- SAFE BADGE: Safely checks using ?-> to prevent "Call to member function on null" errors --}}
                             @if ($order->user?->company?->isHq() && $order->company && !$order->company->isHq())
                                 <span
                                     class="bg-purple-50 text-purple-700 border border-purple-200 text-[9px] uppercase font-black px-3 py-1 rounded-full shadow-sm">
@@ -452,7 +472,6 @@
                                     <span
                                         class="text-[9px] font-black text-gray-400 uppercase block mb-1 tracking-tighter">{{ __('Delivery Address') }}</span>
                                     <p class="text-xs font-bold text-gray-700 leading-relaxed italic">
-                                        {{-- 📌 SNAPSHOT ADDED HERE --}}
                                         {{ $order->delivery_address_snapshot ?? ($order->company?->delivery_address ?? ($order->company?->address ?? __('No address on file'))) }}
                                     </p>
                                 </div>
@@ -462,7 +481,6 @@
                                         <span
                                             class="text-[9px] font-black text-gray-400 uppercase block mb-1">{{ __('Target Branch PIC') }}</span>
                                         <p class="text-xs font-bold text-gray-700 uppercase">
-                                            {{-- 📌 SNAPSHOT ADDED HERE --}}
                                             {{ $order->pic_name_snapshot ?? ($order->company?->pic_name ?? 'N/A') }}
                                         </p>
                                     </div>
@@ -470,7 +488,6 @@
                                         <span
                                             class="text-[9px] font-black text-gray-400 uppercase block mb-1">{{ __('PIC Contact') }}</span>
                                         <p class="text-xs font-bold text-gray-700">
-                                            {{-- 📌 SNAPSHOT ADDED HERE --}}
                                             {{ $order->pic_contact_snapshot ?? ($order->company?->pic_phone ?? ($order->company?->pic_contact ?? 'N/A')) }}
                                         </p>
                                     </div>
@@ -479,7 +496,7 @@
                         </div>
                     </div>
 
-                    {{-- 5.5. NEW: DOCUMENTS & EXPORTS CARD --}}
+                    {{-- 5.5. DOCUMENTS & EXPORTS CARD --}}
                     @if (in_array($order->status, ['approved', 'in_transit', 'completed', 'received']))
                         <div class="bg-white p-8 rounded-[2.5rem] border border-gray-100 shadow-sm space-y-4">
                             <h3

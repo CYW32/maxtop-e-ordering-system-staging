@@ -118,7 +118,8 @@
 
             {{-- OVERVIEW SECTION --}}
             <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-                <div class="grid grid-cols-1 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-gray-100">
+                {{-- Changed grid to 5 columns to fit the new Expected Delivery Date --}}
+                <div class="grid grid-cols-1 md:grid-cols-5 divide-y md:divide-y-0 md:divide-x divide-gray-100">
 
                     {{-- Order Reference ID --}}
                     <div class="p-6">
@@ -135,6 +136,20 @@
                             class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">{{ __('Order Date & Time') }}</label>
                         <p class="text-base font-medium text-gray-900">
                             {{ $order->created_at->format('d M Y, h:i A') }}
+                        </p>
+                    </div>
+
+                    {{-- Expected Delivery Date (NEW) --}}
+                    <div class="p-6">
+                        <label
+                            class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">{{ __('Expected Delivery') }}</label>
+                        <p class="text-base font-medium text-gray-900">
+                            @if ($order->expected_delivery_date)
+                                <span
+                                    class="text-brand-600 font-bold">{{ \Carbon\Carbon::parse($order->expected_delivery_date)->format('d M Y') }}</span>
+                            @else
+                                <span class="text-gray-400 italic text-sm">{{ __('Not set') }}</span>
+                            @endif
                         </p>
                     </div>
 
