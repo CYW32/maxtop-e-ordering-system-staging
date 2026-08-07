@@ -50,15 +50,15 @@
         }
 
         .customer-box {
-            width: 60%;
+            width: 55%;
             border: 1px solid #000;
             padding: 10px;
             border-radius: 4px;
         }
 
         .meta-box {
-            width: 35%;
-            padding-left: 20px;
+            width: 45%;
+            padding-left: 15px;
         }
 
         .meta-table {
@@ -68,11 +68,13 @@
 
         .meta-table td {
             padding: 4px 0;
+            font-size: 12px;
         }
 
         .meta-label {
             font-weight: bold;
-            width: 40%;
+            width: 42%;
+            white-space: nowrap;
         }
 
         .items-table {
@@ -123,8 +125,8 @@
 
         .signature-line {
             border-top: 1px solid #000;
-            width: 80%;
-            margin-top: 50px;
+            width: 100%;
+            margin-top: 60px;
             padding-top: 5px;
             text-align: center;
             font-weight: bold;
@@ -150,19 +152,27 @@
     <table class="info-section">
         <tr>
             <td class="customer-box">
-                <strong>{{ $order->user->company->company_name ?? $order->user->name }}</strong><br>
+                {{-- 1. DESTINATION COMPANY --}}
+                <span style="font-size: 14px; font-weight: bold; text-transform: uppercase;">
+                    {{ $order->company->company_name ?? ($order->user->company->company_name ?? $order->user->name) }}
+                </span><br><br>
 
-                @if ($order->user->company)
-                    {{ $order->user->company->delivery_address ?? 'Address not provided' }}<br>
-                    {{ $order->user->company->postal_code ?? '' }} {{ $order->user->company->city ?? '' }}<br>
-                    {{ $order->user->company->state ?? '' }}
-                @else
-                    Address not provided
-                @endif
+                {{-- 3. DELIVERY ADDRESS WITH PREFIX AND SNAPSHOT --}}
+                <strong>DELIVERY TO :</strong><br><br>
+                {{-- Using nl2br to ensure multi-line addresses display correctly --}}
+                {!! nl2br(
+                    e(
+                        $order->delivery_address_snapshot ??
+                            ($order->company->delivery_address ?? ($order->company->address ?? 'Address not provided')),
+                    ),
+                ) !!}
                 <br><br>
 
-                <strong>Attn:</strong> {{ $order->user->name }}<br>
-                <strong>Tel:</strong> {{ $order->user->company->pic_phone ?? 'N/A' }}
+                {{-- 4. PIC INFO WITH SNAPSHOTS --}}
+                <strong>ATTN:</strong>
+                {{ $order->pic_name_snapshot ?? ($order->company->pic_name ?? $order->user->name) }}<br>
+                <strong>TEL:</strong>
+                {{ $order->pic_contact_snapshot ?? ($order->company->pic_phone ?? ($order->company->pic_contact ?? 'N/A')) }}
             </td>
             <td class="meta-box">
                 <table class="meta-table">
@@ -171,9 +181,20 @@
                         <td>: <strong>{{ $order->order_number }}</strong></td>
                     </tr>
                     <tr>
-                        <td class="meta-label">Date</td>
+                        <td class="meta-label">Order Date</td>
                         <td>: {{ $order->created_at->format('d/m/Y') }}</td>
                     </tr>
+
+                    {{-- Expected Delivery Date --}}
+                    @if ($order->expected_delivery_date)
+                        <tr>
+                            <td class="meta-label">Expected Delivery</td>
+                            <td>:
+                                <strong>{{ \Carbon\Carbon::parse($order->expected_delivery_date)->format('d/m/Y') }}</strong>
+                            </td>
+                        </tr>
+                    @endif
+
                     <tr>
                         <td class="meta-label">Terms</td>
                         <td>: {{ $order->payment_terms ?? 'C.O.D' }}</td>
@@ -239,15 +260,15 @@
 
         <table class="signature-table">
             <tr>
-                <td style="width: 50%; vertical-align: bottom;">
-                    <div
-                        style="text-align: center; width: 80%; font-size: 14px; margin-bottom: 5px; text-transform: uppercase;">
+                {{-- Empty left side to push signature to the right --}}
+                <td style="width: 65%;"></td>
+
+                {{-- "Received By" block with the Assigned Handler's Name --}}
+                <td style="width: 35%; vertical-align: bottom;">
+                    <div style="text-align: center; font-size: 14px; margin-bottom: 5px; text-transform: uppercase;">
                         {{ $order->handler->name ?? 'System Generated' }}
                     </div>
-                    <div class="signature-line" style="margin-top: 0;">Issued By</div>
-                </td>
-                <td style="width: 50%; text-align: right; vertical-align: bottom;">
-                    <div class="signature-line" style="margin-left: auto;">Received By</div>
+                    <div class="signature-line" style="margin-top: 0;">Received By (Sign & Chop)</div>
                 </td>
             </tr>
         </table>

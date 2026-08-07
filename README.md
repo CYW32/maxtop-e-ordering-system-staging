@@ -77,9 +77,6 @@ The Laravel framework is open-sourced software licensed under the [MIT license](
 
 ##
 
-## Update Details (v70)(zj)
+## Update Details (v71)(zj)
 ** Solve:
-* Addded the expected delivery date fill in on client > reservation draft
-* Added the expected delivery date info while looking each order info
-* Internal Staff Order Dashboard be enhanced
-* Team Staff Order Dashboard be enhanced
+* Updated the Stock Order format which is add the Expected Delivery and amended below signature parts
