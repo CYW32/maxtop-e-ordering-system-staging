@@ -66,7 +66,6 @@ Route::middleware(['auth'])->group(function () {
             });
         });
 
-
     // SYSTEM SETTINGS (Strict Admin Only)
     /**
      * Fulfills Backbone Section 2.a: Administrator (Developers Only)
@@ -135,6 +134,14 @@ Route::middleware(['auth'])->group(function () {
     // Fulfills Requirement: Item Categories Management
     Route::resource('categories', \App\Http\Controllers\CategoryController::class)->middleware(['auth', 'verified']);
 
+    // Route to recall a pending order back to draft
+    Route::post('/reservation/{order}/recall', [\App\Http\Controllers\Customer\ReservationController::class, 'recall'])->name('reservation.recall');
+
+    // Add this inside your customer routes group (near your other reservation routes)
+    Route::delete('/reservation/draft/{order}/delete', [\App\Http\Controllers\Customer\ReservationController::class, 'destroyDraft'])->name('reservation.destroyDraft');
+
+    Route::patch('/reservation/{order}/date', [\App\Http\Controllers\Customer\ReservationController::class, 'updateDate'])->name('reservation.updateDate');
+
     // CUSTOMER PRODUCT VIEWING
     // 1. Product Catalog visibility (whitelist logic) [1]
     Route::get('/products', [\App\Http\Controllers\Customer\ProductCatalogController::class, 'index'])
@@ -163,6 +170,4 @@ Route::middleware(['auth'])->group(function () {
                 Route::get('/{order}', [\App\Http\Controllers\Customer\OrderHistoryController::class, 'show'])->name('show');
             });
     });
-    
 });
-

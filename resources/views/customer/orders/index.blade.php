@@ -1,4 +1,10 @@
 <x-app-layout>
+    @php
+        // Fallbacks to ensure compatibility with your controller variables
+        $availableBranches = $hqBranches ?? ($branches ?? collect());
+        $availableUsers = $users ?? collect();
+    @endphp
+
     <x-slot name="header">
         <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
             <div>
@@ -26,7 +32,6 @@
 
             {{-- 🎛️ FILTER DROPDOWN TOGGLE & FORM --}}
             @php
-                // Check if any filters are currently active to decide if the dropdown should be open by default
                 $hasFilters = request()->anyFilled([
                     'search',
                     'status',
@@ -57,15 +62,13 @@
 
             <form method="GET" action="{{ route('customer.orders.index') }}" id="filter-form-container"
                 class="bg-white p-6 sm:p-8 rounded-3xl border border-gray-100 shadow-sm transition-all duration-300 origin-top {{ $hasFilters ? 'block opacity-100 scale-y-100 mb-10' : 'hidden opacity-0 scale-y-0 h-0 overflow-hidden mb-0' }}">
-
-                {{-- Preserve per_page selection when applying other filters --}}
                 <input type="hidden" name="per_page" value="{{ request('per_page', 10) }}">
 
-                {{-- Grid adjusts to 6 columns if HQ, otherwise stays 4 --}}
+                {{-- Dynamic Grid: 6 columns if HQ, 4 columns if Branch --}}
                 <div
-                    class="grid grid-cols-1 md:grid-cols-{{ isset($company) && $company->isHq() && isset($branches) && $branches->count() > 0 ? '6' : '4' }} gap-6">
+                    class="grid grid-cols-1 md:grid-cols-{{ isset($company) && $company->isHq() && $availableBranches->count() > 0 ? '6' : '4' }} gap-6">
 
-                    {{-- Search Input --}}
+                    {{-- Search Field --}}
                     <div>
                         <label
                             class="block text-xs font-extrabold text-gray-500 uppercase tracking-wider mb-2">{{ __('Search') }}</label>
@@ -83,34 +86,31 @@
                         </div>
                     </div>
 
-                    {{-- Branch Dropdown (Only visible to HQ) --}}
-                    @if (isset($company) && $company->isHq() && isset($branches) && $branches->count() > 0)
+                    {{-- 🚀 HQ ONLY FILTERS (Branch & User) --}}
+                    @if (isset($company) && $company->isHq() && $availableBranches->count() > 0)
                         <div>
                             <label
                                 class="block text-xs font-extrabold text-gray-500 uppercase tracking-wider mb-2">{{ __('Branch') }}</label>
                             <select name="branch_id"
                                 class="w-full px-4 py-3 bg-gray-50 border-gray-200 text-gray-700 rounded-xl text-sm font-semibold focus:ring-4 focus:ring-brand-500/10 focus:border-brand-400 transition-all cursor-pointer outline-none">
                                 <option value="">{{ __('All Branches & HQ') }}</option>
-                                @foreach ($branches as $branch)
+                                @foreach ($availableBranches as $branch)
                                     <option value="{{ $branch->id }}"
                                         {{ request('branch_id') == $branch->id ? 'selected' : '' }}>
-                                        {{ $branch->company_name }}
-                                        @if ($branch->id === $company->id)
+                                        {{ $branch->company_name }} @if ($branch->id === $company->id)
                                             (Main HQ)
                                         @endif
                                     </option>
                                 @endforeach
                             </select>
                         </div>
-
-                        {{-- User Dropdown (Only visible to HQ) --}}
                         <div>
                             <label
                                 class="block text-xs font-extrabold text-gray-500 uppercase tracking-wider mb-2">{{ __('User') }}</label>
                             <select name="user_id"
                                 class="w-full px-4 py-3 bg-gray-50 border-gray-200 text-gray-700 rounded-xl text-sm font-semibold focus:ring-4 focus:ring-brand-500/10 focus:border-brand-400 transition-all cursor-pointer outline-none">
                                 <option value="">{{ __('All Users') }}</option>
-                                @foreach ($users as $u)
+                                @foreach ($availableUsers as $u)
                                     <option value="{{ $u->id }}"
                                         {{ request('user_id') == $u->id ? 'selected' : '' }}>
                                         {{ $u->name }}
@@ -120,13 +120,15 @@
                         </div>
                     @endif
 
-                    {{-- Status Dropdown --}}
+                    {{-- Status Field --}}
                     <div>
                         <label
                             class="block text-xs font-extrabold text-gray-500 uppercase tracking-wider mb-2">{{ __('Status') }}</label>
                         <select name="status"
                             class="w-full px-4 py-3 bg-gray-50 border-gray-200 text-gray-700 rounded-xl text-sm font-semibold focus:ring-4 focus:ring-brand-500/10 focus:border-brand-400 transition-all cursor-pointer outline-none">
                             <option value="">{{ __('All Statuses') }}</option>
+                            <option value="draft" {{ request('status') == 'draft' ? 'selected' : '' }}>
+                                {{ __('Draft') }}</option>
                             <option value="pending" {{ request('status') == 'pending' ? 'selected' : '' }}>
                                 {{ __('Pending Review') }}</option>
                             <option value="approved" {{ request('status') == 'approved' ? 'selected' : '' }}>
@@ -140,7 +142,7 @@
                         </select>
                     </div>
 
-                    {{-- Date Range --}}
+                    {{-- Date Fields --}}
                     <div class="md:col-span-2 grid grid-cols-2 gap-4">
                         <div>
                             <label
@@ -157,7 +159,6 @@
                     </div>
                 </div>
 
-                {{-- Form Actions --}}
                 <div class="mt-6 pt-6 border-t border-gray-100 flex justify-end items-center gap-4">
                     @if ($hasFilters)
                         <a href="{{ route('customer.orders.index') }}"
@@ -217,47 +218,61 @@
                                             class="text-gray-400 ml-1 font-normal">{{ $order->created_at->format('h:i A') }}</span>
                                     </td>
                                     <td class="px-8 py-5">
-                                        @if ($order->status == 'pending')
-                                            <span
-                                                class="inline-flex items-center px-3 py-1.5 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold uppercase tracking-wider">
+                                        @switch($order->status)
+                                            @case('draft')
                                                 <span
-                                                    class="w-1.5 h-1.5 rounded-full bg-amber-500 mr-2 shadow-sm"></span>
-                                                {{ __('Pending') }}
-                                            </span>
-                                        @elseif($order->status == 'approved')
-                                            <span
-                                                class="inline-flex items-center px-3 py-1.5 rounded-lg bg-brand-50 text-brand-700 border border-brand-200 text-xs font-bold uppercase tracking-wider">
+                                                    class="inline-flex items-center px-3 py-1.5 rounded-lg bg-gray-100 text-gray-600 border border-gray-200 text-xs font-bold uppercase tracking-wider">
+                                                    <span
+                                                        class="w-1.5 h-1.5 rounded-full bg-gray-400 mr-2 shadow-sm"></span>{{ __('Draft') }}
+                                                </span>
+                                            @break
+
+                                            @case('pending')
                                                 <span
-                                                    class="w-1.5 h-1.5 rounded-full bg-brand-500 mr-2 shadow-sm"></span>
-                                                {{ __('Approved') }}
-                                            </span>
-                                        @elseif($order->status == 'in_transit')
-                                            <span
-                                                class="inline-flex items-center px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold uppercase tracking-wider">
+                                                    class="inline-flex items-center px-3 py-1.5 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold uppercase tracking-wider">
+                                                    <span
+                                                        class="w-1.5 h-1.5 rounded-full bg-amber-500 mr-2 shadow-sm"></span>{{ __('Pending') }}
+                                                </span>
+                                            @break
+
+                                            @case('approved')
                                                 <span
-                                                    class="w-1.5 h-1.5 rounded-full bg-indigo-500 mr-2 shadow-sm"></span>
-                                                {{ __('In Transit') }}
-                                            </span>
-                                        @elseif($order->status == 'completed')
-                                            <span
-                                                class="inline-flex items-center px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold uppercase tracking-wider">
+                                                    class="inline-flex items-center px-3 py-1.5 rounded-lg bg-brand-50 text-brand-700 border border-brand-200 text-xs font-bold uppercase tracking-wider">
+                                                    <span
+                                                        class="w-1.5 h-1.5 rounded-full bg-brand-500 mr-2 shadow-sm"></span>{{ __('Approved') }}
+                                                </span>
+                                            @break
+
+                                            @case('in_transit')
                                                 <span
-                                                    class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-2 shadow-sm"></span>
-                                                {{ __('Completed') }}
-                                            </span>
-                                        @elseif($order->status == 'cancelled')
-                                            <span
-                                                class="inline-flex items-center px-3 py-1.5 rounded-lg bg-red-50 text-red-700 border border-red-200 text-xs font-bold uppercase tracking-wider">
+                                                    class="inline-flex items-center px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold uppercase tracking-wider">
+                                                    <span
+                                                        class="w-1.5 h-1.5 rounded-full bg-indigo-500 mr-2 shadow-sm"></span>{{ __('In Transit') }}
+                                                </span>
+                                            @break
+
+                                            @case('completed')
                                                 <span
-                                                    class="w-1.5 h-1.5 rounded-full bg-red-500 mr-2 shadow-sm"></span>
-                                                {{ __('Cancelled') }}
-                                            </span>
-                                        @else
-                                            <span
-                                                class="inline-flex items-center px-3 py-1.5 rounded-lg bg-gray-100 text-gray-700 border border-gray-200 text-xs font-bold uppercase tracking-wider">
-                                                {{ $order->status }}
-                                            </span>
-                                        @endif
+                                                    class="inline-flex items-center px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold uppercase tracking-wider">
+                                                    <span
+                                                        class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-2 shadow-sm"></span>{{ __('Completed') }}
+                                                </span>
+                                            @break
+
+                                            @case('cancelled')
+                                                <span
+                                                    class="inline-flex items-center px-3 py-1.5 rounded-lg bg-red-50 text-red-700 border border-red-200 text-xs font-bold uppercase tracking-wider">
+                                                    <span
+                                                        class="w-1.5 h-1.5 rounded-full bg-red-500 mr-2 shadow-sm"></span>{{ __('Cancelled') }}
+                                                </span>
+                                            @break
+
+                                            @default
+                                                <span
+                                                    class="inline-flex items-center px-3 py-1.5 rounded-lg bg-gray-100 text-gray-700 border border-gray-200 text-xs font-bold uppercase tracking-wider">
+                                                    {{ $order->status }}
+                                                </span>
+                                        @endswitch
                                     </td>
                                     <td class="px-8 py-5 text-right">
                                         <a href="{{ route('customer.orders.show', $order) }}"
@@ -271,118 +286,101 @@
                                         </a>
                                     </td>
                                 </tr>
-                            @empty
-                                <tr>
-                                    <td colspan="5" class="px-8 py-24 text-center">
-                                        <div class="flex flex-col items-center max-w-sm mx-auto">
-                                            <div
-                                                class="w-24 h-24 bg-gray-50 rounded-full flex items-center justify-center mb-6 border border-gray-100 shadow-inner">
-                                                <svg class="w-12 h-12 text-gray-300" fill="none"
-                                                    stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round"
-                                                        stroke-width="1.5"
-                                                        d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2">
-                                                    </path>
-                                                </svg>
+                                @empty
+                                    <tr>
+                                        <td colspan="5" class="px-8 py-24 text-center">
+                                            <div class="flex flex-col items-center max-w-sm mx-auto">
+                                                <div
+                                                    class="w-24 h-24 bg-gray-50 rounded-full flex items-center justify-center mb-6 border border-gray-100 shadow-inner">
+                                                    <svg class="w-12 h-12 text-gray-300" fill="none"
+                                                        stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                                            stroke-width="1.5"
+                                                            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2">
+                                                        </path>
+                                                    </svg>
+                                                </div>
+                                                <h3 class="text-xl font-bold text-gray-900 mb-2">
+                                                    {{ __('No orders found') }}</h3>
+                                                <p class="text-base text-gray-500 mb-6">
+                                                    {{ __('We couldn\'t find any orders matching your current filters.') }}
+                                                </p>
                                             </div>
-                                            <h3 class="text-xl font-bold text-gray-900 mb-2">
-                                                {{ __('No orders found') }}</h3>
-                                            <p class="text-base text-gray-500 mb-6">
-                                                {{ __('We couldn\'t find any orders matching your current filters.') }}
-                                            </p>
-                                        </div>
-                                    </td>
-                                </tr>
-                            @endforelse
-                        </tbody>
-                    </table>
+                                        </td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                {{-- 🎛️ CUSTOM PAGINATION & PER PAGE CONTROL --}}
+                <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+                    <div
+                        class="flex items-center gap-5 bg-white px-5 py-3 rounded-2xl border border-gray-100 shadow-sm w-full md:w-auto justify-center md:justify-start">
+                        <span class="text-sm font-extrabold text-gray-700 whitespace-nowrap">
+                            {{ __('Page') }} <span class="text-brand-600">{{ $orders->currentPage() }}</span> /
+                            {{ max(1, $orders->lastPage()) }}
+                        </span>
+                        <div class="h-6 border-l border-gray-200"></div>
+                        <form method="GET" action="{{ route('customer.orders.index') }}"
+                            class="flex items-center gap-3">
+                            @if (request('search'))
+                                <input type="hidden" name="search" value="{{ request('search') }}">
+                            @endif
+                            @if (request('branch_id'))
+                                <input type="hidden" name="branch_id" value="{{ request('branch_id') }}">
+                            @endif
+                            @if (request('user_id'))
+                                <input type="hidden" name="user_id" value="{{ request('user_id') }}">
+                            @endif
+                            @if (request('status'))
+                                <input type="hidden" name="status" value="{{ request('status') }}">
+                            @endif
+                            @if (request('date_from'))
+                                <input type="hidden" name="date_from" value="{{ request('date_from') }}">
+                            @endif
+                            @if (request('date_to'))
+                                <input type="hidden" name="date_to" value="{{ request('date_to') }}">
+                            @endif
+
+                            <label for="per_page"
+                                class="text-xs font-bold text-gray-500 uppercase tracking-wider hidden sm:block">{{ __('Show:') }}</label>
+                            <select name="per_page" id="per_page" onchange="this.form.submit()"
+                                class="py-1.5 pl-4 pr-10 bg-gray-50 border-gray-200 text-gray-900 rounded-xl text-sm font-bold focus:ring-brand-500 focus:border-brand-500 transition-colors cursor-pointer outline-none">
+                                <option value="10" {{ request('per_page', 10) == 10 ? 'selected' : '' }}>10
+                                    {{ __('Orders') }}</option>
+                                <option value="25" {{ request('per_page') == 25 ? 'selected' : '' }}>25
+                                    {{ __('Orders') }}</option>
+                                <option value="100" {{ request('per_page') == 100 ? 'selected' : '' }}>100
+                                    {{ __('Orders') }}</option>
+                            </select>
+                        </form>
+                    </div>
+                    <div class="w-full md:w-auto overflow-x-auto pb-2 md:pb-0">
+                        {{ $orders->links() }}
+                    </div>
                 </div>
             </div>
-
-            {{-- 🎛️ CUSTOM PAGINATION & PER PAGE CONTROL --}}
-            <div class="flex flex-col md:flex-row items-center justify-between gap-6">
-
-                {{-- Left Side: Page X/Y & Dropdown Selector --}}
-                <div
-                    class="flex items-center gap-5 bg-white px-5 py-3 rounded-2xl border border-gray-100 shadow-sm w-full md:w-auto justify-center md:justify-start">
-
-                    {{-- Page 1 / 1 Indicator --}}
-                    <span class="text-sm font-extrabold text-gray-700 whitespace-nowrap">
-                        {{ __('Page') }} <span class="text-brand-600">{{ $orders->currentPage() }}</span> /
-                        {{ max(1, $orders->lastPage()) }}
-                    </span>
-
-                    <div class="h-6 border-l border-gray-200"></div>
-
-                    {{-- Per Page Mini Form --}}
-                    <form method="GET" action="{{ route('customer.orders.index') }}"
-                        class="flex items-center gap-3">
-
-                        {{-- Keep all applied filters when changing the per page amount --}}
-                        @if (request('search'))
-                            <input type="hidden" name="search" value="{{ request('search') }}">
-                        @endif
-                        @if (request('branch_id'))
-                            <input type="hidden" name="branch_id" value="{{ request('branch_id') }}">
-                        @endif
-                        @if (request('user_id'))
-                            <input type="hidden" name="user_id" value="{{ request('user_id') }}">
-                        @endif
-                        @if (request('status'))
-                            <input type="hidden" name="status" value="{{ request('status') }}">
-                        @endif
-                        @if (request('date_from'))
-                            <input type="hidden" name="date_from" value="{{ request('date_from') }}">
-                        @endif
-                        @if (request('date_to'))
-                            <input type="hidden" name="date_to" value="{{ request('date_to') }}">
-                        @endif
-
-                        <label for="per_page"
-                            class="text-xs font-bold text-gray-500 uppercase tracking-wider hidden sm:block">{{ __('Show:') }}</label>
-                        <select name="per_page" id="per_page" onchange="this.form.submit()"
-                            class="py-1.5 pl-4 pr-10 bg-gray-50 border-gray-200 text-gray-900 rounded-xl text-sm font-bold focus:ring-brand-500 focus:border-brand-500 transition-colors cursor-pointer outline-none">
-                            <option value="10" {{ request('per_page', 10) == 10 ? 'selected' : '' }}>10
-                                {{ __('Orders') }}</option>
-                            <option value="25" {{ request('per_page') == 25 ? 'selected' : '' }}>25
-                                {{ __('Orders') }}</option>
-                            <option value="100" {{ request('per_page') == 100 ? 'selected' : '' }}>100
-                                {{ __('Orders') }}</option>
-                        </select>
-                    </form>
-
-                </div>
-
-                {{-- Right Side: Standard Laravel Next/Prev Buttons --}}
-                <div class="w-full md:w-auto overflow-x-auto pb-2 md:pb-0">
-                    {{ $orders->links() }}
-                </div>
-
-            </div>
-
         </div>
-    </div>
 
-    {{-- Javascript to handle Filter Toggle dropdown --}}
-    <script>
-        function toggleFilterDropdown() {
-            const container = document.getElementById('filter-form-container');
-            const text = document.getElementById('filter-toggle-text');
-            const icon = document.getElementById('filter-toggle-icon');
+        <script>
+            function toggleFilterDropdown() {
+                const container = document.getElementById('filter-form-container');
+                const text = document.getElementById('filter-toggle-text');
+                const icon = document.getElementById('filter-toggle-icon');
 
-            if (container.classList.contains('hidden')) {
-                // Show filters
-                container.classList.remove('hidden', 'opacity-0', 'scale-y-0', 'h-0', 'overflow-hidden', 'mb-0');
-                container.classList.add('block', 'opacity-100', 'scale-y-100', 'mb-10');
-                text.innerText = '{{ __('Hide Filters') }}';
-                icon.classList.add('rotate-180');
-            } else {
-                // Hide filters
-                container.classList.remove('block', 'opacity-100', 'scale-y-100', 'mb-10');
-                container.classList.add('hidden', 'opacity-0', 'scale-y-0', 'h-0', 'overflow-hidden', 'mb-0');
-                text.innerText = '{{ __('Show Filters') }}';
-                icon.classList.remove('rotate-180');
+                if (container.classList.contains('hidden')) {
+                    container.classList.remove('hidden', 'opacity-0', 'scale-y-0', 'h-0', 'overflow-hidden', 'mb-0');
+                    container.classList.add('block', 'opacity-100', 'scale-y-100', 'mb-10');
+                    text.innerText = '{{ __('Hide Filters') }}';
+                    icon.classList.add('rotate-180');
+                } else {
+                    container.classList.remove('block', 'opacity-100', 'scale-y-100', 'mb-10');
+                    container.classList.add('hidden', 'opacity-0', 'scale-y-0', 'h-0', 'overflow-hidden', 'mb-0');
+                    text.innerText = '{{ __('Show Filters') }}';
+                    icon.classList.remove('rotate-180');
+                }
             }
-        }
-    </script>
-</x-app-layout>
+        </script>
+    </x-app-layout>

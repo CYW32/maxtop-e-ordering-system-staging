@@ -11,18 +11,55 @@
     <div class="py-12 bg-gray-50/50 min-h-screen">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
 
-            {{-- HEADER ROW: Back Button & Status Badge --}}
-            <div class="flex items-center justify-between">
-                {{-- 🔙 HIGH-CONTRAST BACK BUTTON --}}
-                <a href="{{ route('customer.orders.index') }}"
-                    class="inline-flex items-center gap-2 px-5 py-2.5 bg-gray-900 text-white hover:bg-black rounded-xl shadow-md transition-all group font-bold text-sm">
-                    <svg class="w-4 h-4 group-hover:-translate-x-1 transition-transform" fill="none"
-                        stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
-                            d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
-                    </svg>
-                    {{ __('Back to Order') }}
-                </a>
+            {{-- HEADER ROW: Back Button, Recall Button & Status Badge --}}
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+
+                {{-- Left Side: Action Buttons --}}
+                <div class="flex flex-wrap items-center gap-3">
+                    {{-- 🔙 HIGH-CONTRAST BACK BUTTON --}}
+                    <a href="{{ route('customer.orders.index') }}"
+                        class="inline-flex items-center gap-2 px-5 py-2.5 bg-gray-900 text-white hover:bg-black rounded-xl shadow-md transition-all group font-bold text-sm">
+                        <svg class="w-4 h-4 group-hover:-translate-x-1 transition-transform" fill="none"
+                            stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                                d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+                        </svg>
+                        {{ __('Back to Order') }}
+                    </a>
+
+                    {{-- ⏪ SMART RECALL TO DRAFT BUTTON --}}
+                    @if ($order->status === 'pending' && $order->user_id === auth()->id())
+                        @php
+                            // Check if a draft already exists for this destination
+                            $existingDraft = \App\Models\Order::where('user_id', auth()->id())
+                                ->where('status', 'draft')
+                                ->where('company_id', $order->company_id)
+                                ->first();
+                            $hasDraftWithItems = $existingDraft && $existingDraft->items()->count() > 0;
+
+                            // Dynamically set the single confirmation message
+                            $confirmMessage = $hasDraftWithItems
+                                ? __(
+                                    'You already have an existing draft for this destination. Recalling this order will permanently overwrite your current draft. Do you want to proceed and replace it?',
+                                )
+                                : __(
+                                    'Are you sure you want to recall this order? It will be moved back to your reservation cart and the current Order Number will be cancelled.',
+                                );
+                        @endphp
+
+                        <form action="{{ route('reservation.recall', $order->id) }}" method="POST" class="m-0">
+                            @csrf
+                            <button type="submit" onclick="return confirm('{{ $confirmMessage }}')"
+                                class="inline-flex items-center gap-2 px-5 py-2.5 bg-amber-500 text-white hover:bg-amber-600 rounded-xl shadow-md shadow-amber-500/20 transition-all font-bold text-sm">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                                        d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"></path>
+                                </svg>
+                                {{ __('Recall to Draft') }}
+                            </button>
+                        </form>
+                    @endif
+                </div>
 
                 {{-- Professional Status Badge --}}
                 <div>
@@ -118,8 +155,9 @@
 
             {{-- OVERVIEW SECTION --}}
             <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-                {{-- Changed grid to 5 columns to fit the new Expected Delivery Date --}}
-                <div class="grid grid-cols-1 md:grid-cols-5 divide-y md:divide-y-0 md:divide-x divide-gray-100">
+                {{-- FIX #3: Changed grid to 6 columns to fit the new "Placed By" section cleanly --}}
+                <div
+                    class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 divide-y md:divide-y-0 md:divide-x lg:divide-x divide-gray-100">
 
                     {{-- Order Reference ID --}}
                     <div class="p-6">
@@ -127,6 +165,18 @@
                             class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">{{ __('Order Reference ID') }}</label>
                         <p class="text-lg font-bold text-gray-900">
                             {{ $order->order_number ?? 'ORD-' . str_pad($order->id, 5, '0', STR_PAD_LEFT) }}
+                        </p>
+                    </div>
+
+                    {{-- FIX #3: Placed By (Shows exactly WHO submitted this order for the HQ view) --}}
+                    <div class="p-6">
+                        <label
+                            class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">{{ __('Placed By User') }}</label>
+                        <p class="text-base font-bold text-brand-700">
+                            {{ $order->user->name ?? __('Unknown') }}
+                        </p>
+                        <p class="text-xs text-gray-500 mt-1 font-medium">
+                            {{ $order->user->company->company_name ?? '' }}
                         </p>
                     </div>
 
@@ -139,7 +189,7 @@
                         </p>
                     </div>
 
-                    {{-- Expected Delivery Date (NEW) --}}
+                    {{-- Expected Delivery Date --}}
                     <div class="p-6">
                         <label
                             class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">{{ __('Expected Delivery') }}</label>
@@ -254,6 +304,7 @@
                 <form action="{{ route('reservation.submit') }}" method="POST"
                     class="m-0 flex w-full justify-end mt-6">
                     @csrf
+                    <input type="hidden" name="draft_id" value="{{ $order->id }}">
                     <button type="submit"
                         class="inline-flex items-center gap-2 px-6 py-2.5 bg-brand-600 text-white hover:bg-brand-700 rounded-xl shadow-md shadow-brand-500/20 transition-all group font-bold text-sm">
                         {{ __('Submit Order Now') }}
@@ -268,4 +319,37 @@
 
         </div>
     </div>
+
+    {{-- 🚀 FIX #1: SMART RECALL CONFIRMATION JAVASCRIPT --}}
+    {{-- This catches the signal from the controller and shows the overwrite popup! --}}
+    @if (session('confirm_recall_id'))
+        <script>
+            document.addEventListener("DOMContentLoaded", function() {
+                if (confirm(
+                        '{{ __('You already have an existing draft for this destination. Recalling this order will permanently overwrite your current draft. Do you want to proceed and replace it?') }}'
+                    )) {
+
+                    let form = document.createElement('form');
+                    form.method = 'POST';
+                    form.action = '{{ route('reservation.recall', session('confirm_recall_id')) }}';
+
+                    let csrfInput = document.createElement('input');
+                    csrfInput.type = 'hidden';
+                    csrfInput.name = '_token';
+                    csrfInput.value = '{{ csrf_token() }}';
+                    form.appendChild(csrfInput);
+
+                    let confirmInput = document.createElement('input');
+                    confirmInput.type = 'hidden';
+                    confirmInput.name = 'confirm_replace';
+                    confirmInput.value = 'yes';
+                    form.appendChild(confirmInput);
+
+                    document.body.appendChild(form);
+                    form.submit();
+                }
+            });
+        </script>
+    @endif
+
 </x-app-layout>

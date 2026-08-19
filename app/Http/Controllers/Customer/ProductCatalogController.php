@@ -18,7 +18,7 @@ class ProductCatalogController extends Controller
         $user = auth()->user();
 
         // ====================================================================
-        // NEW SECURITY CHECK: Block ordering if Company or HQ is deactivated
+        // SECURITY CHECK: Block ordering if Company or HQ is deactivated
         // ====================================================================
         if ($user->company && !$user->company->isAllowedToOrder()) {
             return redirect()
@@ -57,7 +57,7 @@ class ProductCatalogController extends Controller
             $query->whereHas('categories', fn ($q) => $q->where('categories.id', $request->category));
         }
 
-        // Fetch Paginated Items (withQueryString ensures pagination links remember the current search/category)
+        // Fetch Paginated Items (withQueryString ensures pagination links remember the current search/category AND branch_id)
         $items = $query->with(['categories', 'activeUoms'])
             ->latest()
             ->paginate(12)
@@ -71,8 +71,21 @@ class ProductCatalogController extends Controller
             })
             ->get();
 
-        // Fetch draft items to display "Already in Cart" indicator
-        $draftItems = $user->currentDraft()?->items ?? collect();
+        // ====================================================================
+        // 🚀 NEW: TARGETED DRAFT LOGIC
+        // ====================================================================
+        
+        // 1. Get the targeted branch from the URL, or default to the user's primary company ID
+        $targetCompanyId = $request->input('branch_id', $user->company_id);
+
+        // 2. Fetch the draft for THIS specific branch only
+        $draft = \App\Models\Order::where('user_id', $user->id)
+            ->where('company_id', $targetCompanyId)
+            ->where('status', 'draft')
+            ->first();
+
+        // 3. Fetch draft items to display "Already in Cart" indicator for the targeted branch
+        $draftItems = $draft ? $draft->items()->with('uom')->get() : collect();
 
         return view('customer.products.index', compact('items', 'availableCategories', 'draftItems'));
     }

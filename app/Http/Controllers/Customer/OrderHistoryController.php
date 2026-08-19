@@ -13,63 +13,57 @@ class OrderHistoryController extends Controller
     {
         $user = auth()->user();
         $company = $user->company;
-        $branches = collect();
-        $users = collect(); // NEW: Collection to hold sub-users for the filter
 
-        // 1. Base Query: Exclude drafts and eager load company relationship
-        $query = Order::with('company')->where('status', '!=', 'draft');
+        $query = \App\Models\Order::with(['company', 'user', 'items'])->where('status', '!=', 'draft');
 
-        // 2. HQ vs Branch visibility logic (WITH LEGACY DATA FALLBACK)
+        $hqBranches = collect();
+        $users = collect();
+
         if ($company && $company->isHq()) {
-            $branches = collect([$company])->merge($company->branches()->where('status', 'active')->get());
-            $branchIds = $branches->pluck('id')->toArray();
+            // HQ View: All network orders (HQ + branches)
+            $networkIds = collect([$company->id])
+                ->merge($company->branches()->pluck('id'))
+                ->toArray();
+            $query->whereIn('company_id', $networkIds);
 
-            // NEW: Fetch all users under this HQ cluster for the filter dropdown
-            $users = User::whereIn('company_id', $branchIds)->orderBy('name')->get();
+            $hqBranches = $company->branches()->where('status', 'active')->get();
 
-            $query->where(function ($q) use ($branchIds, $user) {
-                $q->whereIn('company_id', $branchIds)->orWhere('user_id', $user->id);
-            });
+            // Fetch all users belonging to this HQ network so the dropdown can populate them
+            $users = \App\Models\User::whereIn('company_id', $networkIds)->get();
+
+            // Apply Branch filter if selected
+            if ($request->filled('branch_id')) {
+                $query->where('company_id', $request->branch_id);
+            }
+
+            // Apply User filter if selected
+            if ($request->filled('user_id')) {
+                $query->where('user_id', $request->user_id);
+            }
         } else {
-            $query->where(function ($q) use ($company, $user) {
-                $q->where('company_id', $company->id ?? $user->company_id)->orWhere('user_id', $user->id);
-            });
+            // Branch View: Strictly isolated to their own user ID and company ID
+            $query->where('company_id', $company->id ?? $user->company_id)->where('user_id', $user->id);
         }
-
-        // --- APPLY FILTERS ---
 
         if ($request->filled('search')) {
-            $term = $request->search;
-            $query->where(function ($q) use ($term) {
-                $q->where('order_number', 'like', "%{$term}%")
-                  ->orWhereHas('user', fn($u) => $u->where('name', 'like', "%{$term}%"));
-            });
+            $query->where('order_number', 'like', '%' . $request->search . '%');
         }
 
-        if ($request->filled('branch_id')) {
-            $query->where('company_id', $request->branch_id);
+        if ($request->filled('status') && $request->status !== 'All Statuses') {
+            $query->where('status', strtolower($request->status));
         }
 
-        // NEW: Apply User Filter
-        if ($request->filled('user_id')) {
-            $query->where('user_id', $request->user_id);
-        }
-
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
-        }
-
-        // Added functionality for your Date filters
         if ($request->filled('date_from')) {
             $query->whereDate('created_at', '>=', $request->date_from);
         }
+
         if ($request->filled('date_to')) {
             $query->whereDate('created_at', '<=', $request->date_to);
         }
 
-        $orders = $query->latest()->paginate(10)->withQueryString();
+        $orders = $query->orderBy('created_at', 'desc')->paginate(10);
 
-        return view('customer.orders.index', compact('orders', 'branches', 'company', 'users'));
+        return view('customer.orders.index', compact('orders', 'company', 'hqBranches', 'users'));
     }
 
     public function show(Order $order)

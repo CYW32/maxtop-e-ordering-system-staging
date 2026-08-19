@@ -77,6 +77,9 @@ The Laravel framework is open-sourced software licensed under the [MIT license](
 
 ##
 
-## Update Details (v71)(zj)
+## Update Details (v72)(zj)
 ** Solve:
-* Updated the Stock Order format which is add the Expected Delivery and amended below signature parts
+* Added fully draft function on HQ user and Branch User.
+* Client able to add the draft even order been submitted.
+* Order will be blocked if detected have submitted order to customer service.
+* Client able to recall to draft, it will be replace if client confirm to replace the last draft order.
